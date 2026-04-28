@@ -1,0 +1,5 @@
+{
+  "refreshIntervalMs": 1000,
+  "holdDurationMs": 5000,
+  "estimationRatio": 4.0
+}

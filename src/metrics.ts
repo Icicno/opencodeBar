@@ -1,0 +1,136 @@
+// src/metrics.ts
+import type { RequestMetrics } from "./types"
+
+/**
+ * 与 OpenCode 内部一致的 token 估算：
+ * OpenCode 使用 CHARS_PER_TOKEN = 4
+ * 参见 opencode/packages/opencode/src/util/token.ts
+ */
+export function estimateTokens(text: string, ratio: number): number {
+  if (!text) return 0
+  return Math.max(0, Math.round(text.length / ratio))
+}
+
+/**
+ * 获取显示用的输出 token 数（output + reasoning）。
+ * 优先使用精确值，回退估算值。
+ */
+export function getDisplayOutputTokens(m: RequestMetrics): number {
+  if (m.hasExactTokens) {
+    return Math.max(0, m.exactOutputTokens + m.exactReasoningTokens)
+  }
+  return Math.max(0, m.estimatedOutputTokens)
+}
+
+/**
+ * 获取显示用的输入 token 数。
+ * 仅在收到精确值时返回。
+ */
+export function getDisplayInputTokens(m: RequestMetrics): number {
+  if (m.hasExactTokens) {
+    return Math.max(0, m.exactInputTokens)
+  }
+  return 0
+}
+
+/**
+ * 计算首 token 延迟（毫秒）
+ */
+export function getTtft(m: RequestMetrics): number | null {
+  if (m.firstTokenTime === null) return null
+  return Math.round(m.firstTokenTime - m.requestStartTime)
+}
+
+/**
+ * 计算 token 平均速度（tokens/second）。
+ * 基于累计流式时间（当前时间 - 首 token 时间）。
+ */
+export function getTps(m: RequestMetrics, now: number): number {
+  const baseTime = m.firstTokenTime ?? m.requestStartTime
+  const elapsedMs = now - baseTime
+  if (elapsedMs <= 0) return 0
+  const tokens = getDisplayOutputTokens(m)
+  return Math.round((tokens / (elapsedMs / 1000)) * 10) / 10
+}
+
+/**
+ * 格式化 token 数量：小于 1000 显示原始，否则显示 X.XK
+ */
+export function formatTokens(n: number): string {
+  if (n < 1000) return String(Math.round(n))
+  return (n / 1000).toFixed(1) + "K"
+}
+
+/**
+ * 格式化时长：
+ * - < 1000ms: "312ms"
+ * - < 60000ms: "1.5s" / "15.0s"
+ * - >= 60000ms: "2m5s"
+ */
+export function formatDuration(ms: number): string {
+  if (ms < 1000) return `${Math.round(ms)}ms`
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`
+  const minutes = Math.floor(ms / 60000)
+  const seconds = Math.round((ms % 60000) / 1000)
+  return `${minutes}m${seconds}s`
+}
+
+/**
+ * 格式化完整状态栏字符串。
+ * 格式：⚡ 42.5 t/s  ⏱ TTFT 312ms  📥 1.2K in  📤 639 out  💾 cr 200  ⏳ 15.0s  [claude-sonnet-4]
+ */
+export function formatBar(m: RequestMetrics, now: number): string {
+  const tps = getTps(m, now)
+  const ttft = getTtft(m)
+  const inputTokens = getDisplayInputTokens(m)
+  const outputTokens = getDisplayOutputTokens(m)
+  const cacheRead = m.hasExactTokens ? Math.max(0, m.exactCacheReadTokens) : 0
+  const elapsedMs = now - m.requestStartTime
+
+  const parts: string[] = []
+
+  parts.push(`⚡ ${tps.toFixed(1)} t/s`)
+  parts.push(`⏱ TTFT ${ttft !== null ? formatDuration(ttft) : "--"}`)
+  parts.push(`📥 ${formatTokens(inputTokens)} in`)
+  parts.push(`📤 ${formatTokens(outputTokens)} out`)
+  parts.push(`💾 cr ${cacheRead}`)
+  parts.push(`⏳ ${formatDuration(elapsedMs)}`)
+
+  const modelLabel = m.providerID && m.modelID
+    ? `${m.providerID}/${m.modelID}`
+    : m.modelID || "unknown"
+  parts.push(`[${modelLabel}]`)
+
+  return parts.join("  ")
+}
+
+/**
+ * 创建初始 RequestMetrics。
+ */
+export function createFreshMetrics(
+  sessionID: string,
+  messageID: string,
+  modelID: string,
+  providerID: string,
+  now: number,
+): RequestMetrics {
+  return {
+    sessionID,
+    messageID,
+    modelID,
+    providerID,
+    requestStartTime: now,
+    firstTokenTime: null,
+    lastDeltaTime: null,
+    completeTime: null,
+    estimatedOutputTokens: 0,
+    exactInputTokens: 0,
+    exactOutputTokens: 0,
+    exactCacheReadTokens: 0,
+    exactCacheWriteTokens: 0,
+    exactReasoningTokens: 0,
+    hasExactTokens: false,
+    isStreaming: true,
+    isComplete: false,
+  }
+}
