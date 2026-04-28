@@ -31,6 +31,10 @@
     "typescript": "^5.0.0"
   },
   "peerDependencies": {
-    "@opencode-ai/plugin": "*"
+    "@opencode-ai/plugin": "*",
+    "@opencode-ai/sdk": "*",
+    "@opentui/solid": "*",
+    "@opentui/core": "*",
+    "solid-js": "*"
   }
 }

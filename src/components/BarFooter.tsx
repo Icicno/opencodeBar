@@ -1,7 +1,7 @@
-// src/components/BarFooter.tsx
+/** @jsxImportSource @opentui/solid */
 import type { RequestMetrics } from "../types"
 import { formatBar } from "../metrics"
-import { createSignal, onCleanup, type JSX } from "solid-js"
+import { createSignal, onCleanup } from "solid-js"
 
 /**
  * BarFooter 组件的 props。
@@ -15,9 +15,9 @@ interface BarFooterProps {
 
 /**
  * 状态栏渲染组件。
- * 当 getMetrics() 返回 null 时渲染空内容（footer 回退到 OpenCode 默认）。
+ * 当 getMetrics() 返回 null 时返回 null（footer 回退到 OpenCode 默认）。
  */
-export function BarFooter(props: BarFooterProps): JSX.Element {
+export function BarFooter(props: BarFooterProps) {
   const [display, setDisplay] = createSignal("")
 
   const tick = () => {
@@ -38,20 +38,10 @@ export function BarFooter(props: BarFooterProps): JSX.Element {
   const interval = setInterval(tick, props.refreshIntervalMs)
   onCleanup(() => clearInterval(interval))
 
-  const text = display()
-  if (!text) return "" as any
-
-  // 使用 box + text 结构渲染
-  // 注：在 OpenCode TUI 插件上下文中，box/text 组件由 @opentui/solid 提供
-  try {
-    const { box, text: textEl } = require("@opentui/solid") as any
-    return box({
-      width: "100%",
-      flexShrink: 0,
-      children: textEl({}, text),
-    }) as any
-  } catch {
-    // 回退：直接返回 text 节点
-    return (["box", { width: "100%", flexShrink: 0 }, ["text", {}, text]] as any)
-  }
+  // 当 display 为空时返回 null（不渲染任何内容，footer 回退到默认）
+  return (
+    <box width="100%" flexShrink={0} display={display() ? "flex" : "none"}>
+      <text>{display()}</text>
+    </box>
+  )
 }

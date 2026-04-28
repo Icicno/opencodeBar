@@ -1,5 +1,5 @@
-// src/index.ts
-import type { TuiPlugin, TuiPluginMeta } from "@opencode-ai/plugin/tui"
+/** @jsxImportSource @opentui/solid */
+import type { TuiPlugin, TuiPluginMeta, TuiSlotContext } from "@opencode-ai/plugin/tui"
 import type { Event } from "@opencode-ai/sdk/v2"
 import type { RequestMetrics, SessionFilter } from "./types"
 import { getConfig } from "./config"
@@ -177,13 +177,15 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   // 插槽注册
   // ================================================================
   api.slots.register({
+    order: 100,
     slots: {
-      home_footer() {
-        // 返回 BarFooter 组件
-        return BarFooter({
-          getMetrics: () => currentRequest,
-          refreshIntervalMs: config.refreshIntervalMs,
-        })
+      home_footer(_ctx: TuiSlotContext, _props: {}) {
+        return (
+          <BarFooter
+            getMetrics={() => currentRequest}
+            refreshIntervalMs={config.refreshIntervalMs}
+          />
+        )
       },
     },
   })
