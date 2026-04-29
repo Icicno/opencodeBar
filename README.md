@@ -2,6 +2,8 @@
 
 > OpenCode TUI 底部状态栏插件，实时显示 LLM API 调用的 token 性能指标。
 
+![alt text](img/img_1.png)
+
 ## 显示效果
 
 ```
@@ -29,18 +31,48 @@
 
 ### 本地源码加载
 
+Bun 运行时原生编译 TypeScript + JSX，**无需 `bun run build`**，直接加载源码 `.tsx` 文件即可。
+
+**Step 1：拉取代码并安装依赖**
+
+```bash
+git clone <repo-url> /path/to/opencode-bar
+cd /path/to/opencode-bar
+bun install
+```
+
+> **前置条件**：需要 [Bun](https://bun.sh) 运行时（`>=1.3`），OpenCode 本身也依赖 Bun。
+
+**Step 2：配置 OpenCode 加载插件**
+
+在你的项目（或全局）目录下创建 `.opencode/tui.json`：
+
 ```jsonc
-// .opencode/tui.json
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["file:///absolute/path/to/opencode-bar/src/index.tsx"]
+  "plugin": ["file:///path/to/opencode-bar/src/index.tsx"]
 }
 ```
-> **注意**：是 `tui.json`，不是 `opencode.json`。TUI 插件必须在 `tui.json` 中注册。
 
-> **注意**：`file://` 协议在 macOS 上必须使用绝对路径。
+> **关键注意事项**：
+> - 是 **`tui.json`**，不是 `opencode.json`。TUI 插件必须在 `tui.json` 中注册
+> - `file://` 协议在 macOS 上**必须使用绝对路径**，如 `file:///Users/xxx/opencode-bar/src/index.tsx`
+> - 路径指向 `src/index.tsx`（源码），而非 `dist/index.js`（预构建产物）
 
-Bun 运行时原生编译 TypeScript + JSX，无需预构建。
+**Step 3：重启 OpenCode 即生效**
+
+无需构建步骤。Bun 运行时会在加载时自动编译 `.tsx` 中的 TypeScript 和 JSX。
+
+**（可选）插件运行时配置**
+
+如需自定义刷新间隔、显示格式等，在 `.opencode/opencode-bar.json` 中配置（详见下方配置章节）。
+
+```jsonc
+{
+  "holdDurationMs": 0,
+  "visible": { "model": false }
+}
+```
 
 ## 配置
 
