@@ -76,14 +76,14 @@ export function formatDuration(ms: number): string {
 }
 
 /**
- * 格式化运行时间（始终以秒为单位）：
- * - < 60000ms: "0.3s" / "15.0s"
+ * 格式化运行时间（始终以整数秒为单位，避免 UI 刷新时跳动）：
+ * - < 60000ms: "0s" / "15s"
  * - >= 60000ms: "2m5s"
  */
 export function formatElapsed(ms: number): string {
-  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`
+  if (ms < 60000) return `${Math.floor(ms / 1000)}s`
   const minutes = Math.floor(ms / 60000)
-  const seconds = Math.round((ms % 60000) / 1000)
+  const seconds = Math.floor((ms % 60000) / 1000)
   return `${minutes}m${seconds}s`
 }
 

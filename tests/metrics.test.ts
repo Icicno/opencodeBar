@@ -115,9 +115,9 @@ describe("formatDuration", () => {
 })
 
 describe("formatElapsed", () => {
-  test("300ms 显示 0.3s", () => expect(formatElapsed(300)).toBe("0.3s"))
-  test("1500ms 显示 1.5s", () => expect(formatElapsed(1500)).toBe("1.5s"))
-  test("15000ms 显示 15.0s", () => expect(formatElapsed(15000)).toBe("15.0s"))
+  test("300ms 显示 0s", () => expect(formatElapsed(300)).toBe("0s"))
+  test("1500ms 显示 1s", () => expect(formatElapsed(1500)).toBe("1s"))
+  test("15000ms 显示 15s", () => expect(formatElapsed(15000)).toBe("15s"))
   test("125000ms 显示 2m5s", () => expect(formatElapsed(125000)).toBe("2m5s"))
 })
 
