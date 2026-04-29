@@ -1,13 +1,14 @@
 // src/logger.ts
 import { appendFileSync, existsSync, mkdirSync } from "node:fs"
 import { dirname, join } from "node:path"
+import { homedir } from "node:os"
 import { getConfig } from "./config"
 
 let logFile: string | null = null
 
 function getLogFile(): string {
   if (logFile) return logFile
-  logFile = join(process.cwd(), ".opencode", "bar-debug.log")
+  logFile = join(homedir(), ".config", "opencode", "opencode-bar-debug.log")
   return logFile
 }
 

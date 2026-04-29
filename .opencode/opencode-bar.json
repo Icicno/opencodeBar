@@ -1,6 +1,6 @@
 {
   "enableLogging": true,
-  "refreshIntervalMs": 1000,
+  "refreshIntervalMs": 200,
   "holdDurationMs": 0,
   "estimationRatio": 4.0,
   "visible": {
@@ -13,3 +13,4 @@
     "model": true
   }
 }
+
