@@ -4,6 +4,9 @@
 
 ![alt text](img/img_1.png)
 
+- [English](README_EN.md)
+- [简体中文](README.md)
+
 ## 显示效果
 
 ```
