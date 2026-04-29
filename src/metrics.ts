@@ -108,7 +108,7 @@ export function formatBar(m: RequestMetrics, now: number, config?: BarConfig): s
   if (!vis || vis.ttft)    parts.push(`⏱ TTFT ${ttft !== null ? formatDuration(ttft) : "--"}`)
   if (!vis || vis.input)   parts.push(`↓ ${formatTokens(inputTokens)} in`)
   if (!vis || vis.output)  parts.push(`↑ ${formatTokens(outputTokens)} out`)
-  if (!vis || vis.cache)   parts.push(`○ cr ${cacheRead}`)
+  if (!vis || vis.cache)   parts.push(`○ cr ${formatTokens(cacheRead)}`)
   if (!vis || vis.elapsed) parts.push(`▹ ${formatElapsed(elapsedMs)}`)
 
   if (!vis || vis.model) {

@@ -141,7 +141,7 @@ describe("formatBar", () => {
     expect(result).toContain("↑")
     expect(result).toContain("out")
     expect(result).toContain("○ cr")
-    expect(result).toContain("200")
+    expect(result).toContain("○ cr 200")
     expect(result).toContain("▹")
     expect(result).toContain("[anthropic/claude-sonnet-4]")
   })
