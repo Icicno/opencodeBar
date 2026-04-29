@@ -1,33 +1,9 @@
-// src/index.ts — 文件探针诊断
-import type { TuiPlugin, TuiPluginMeta } from "@opencode-ai/plugin/tui"
-import { writeFileSync, appendFileSync } from "node:fs"
-
-function probe(name: string, msg: string) {
-  try { writeFileSync(`/tmp/opencode-bar-${name}.log`, new Date().toISOString() + " " + msg + "\n") } catch (_) {}
+// 终极诊断 — 零 import，最简函数
+var _plugin: any = async function (api: any) {
+  // 能用的最简单的探针：往 /dev/null 写
+  try { var fs = require("fs"); fs.writeFileSync("/tmp/opencode-bar-exec.log", "OK\n") } catch (_: any) {}
+  // 如果有 api，尝试 toast
+  try { if (api && api.ui && api.ui.toast) api.ui.toast({ message: "bar OK", variant: "info", duration: 5000 }) } catch (_: any) {}
 }
 
-const plugin: TuiPlugin = async (api, _options, _meta) => {
-  probe("exec", "plugin function executed")
-
-  // 检查 api 结构
-  let keys = ""
-  try { keys = Object.keys(api).join(", ") } catch (_) {}
-  probe("apikeys", "api keys: " + (keys || "(error)"))
-
-  // 检查 api.ui
-  const hasUi = !!(api as any).ui
-  const hasToast = !!(api as any).ui?.toast
-  probe("apiui", `hasUi=${hasUi} hasToast=${hasToast}`)
-
-  if ((api as any).ui?.toast) {
-    ;(api as any).ui.toast({ message: "bar OK", variant: "info", duration: 3000 })
-    probe("toast", "called OK")
-  }
-}
-
-const pluginModule: { id: string; tui: TuiPlugin } = {
-  id: "opencode-bar",
-  tui: plugin,
-}
-
-export default pluginModule
+export default { id: "opencode-bar", tui: _plugin }
