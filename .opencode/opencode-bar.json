@@ -1,6 +1,15 @@
 {
   "enableLogging": true,
-  "refreshIntervalMs": 1000,
+  "refreshIntervalMs": 200,
   "holdDurationMs": 5000,
-  "estimationRatio": 4.0
+  "estimationRatio": 4.0,
+  "visible": {
+    "speed": true,
+    "ttft": true,
+    "input": true,
+    "output": true,
+    "cache": true,
+    "elapsed": true,
+    "model": true
+  }
 }

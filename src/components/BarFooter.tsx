@@ -1,12 +1,13 @@
 /** @jsxImportSource @opentui/solid */
 /** @jsxRuntime automatic */
-import type { RequestMetrics } from "../types"
+import type { BarConfig, RequestMetrics } from "../types"
 import { formatBar } from "../metrics"
 import { createSignal, onCleanup } from "solid-js"
 
 interface BarFooterProps {
   getMetrics: () => RequestMetrics | null
   refreshIntervalMs: number
+  barConfig: BarConfig
 }
 
 export function BarFooter(props: BarFooterProps) {
@@ -15,9 +16,9 @@ export function BarFooter(props: BarFooterProps) {
   const tick = () => {
     const metrics = props.getMetrics()
     if (metrics && metrics.isStreaming) {
-      setDisplay(formatBar(metrics, performance.now()))
+      setDisplay(formatBar(metrics, performance.now(), props.barConfig))
     } else if (metrics && metrics.isComplete) {
-      setDisplay(formatBar(metrics, metrics.completeTime!))
+      setDisplay(formatBar(metrics, metrics.completeTime!, props.barConfig))
     } else {
       setDisplay("")
     }

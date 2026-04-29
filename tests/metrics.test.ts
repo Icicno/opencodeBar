@@ -126,27 +126,58 @@ describe("formatBar", () => {
     m.providerID = "anthropic"
 
     const result = formatBar(m, 16000)
-    expect(result).toContain("▸")
-    expect(result).toContain("/s")
-    expect(result).toContain("⏱")
-    expect(result).toContain("↓1.2K")
+    expect(result).toContain("⚡")
+    expect(result).toContain("t/s")
+    expect(result).toContain("⏱ TTFT")
+    expect(result).toContain("↓ 1.2K in")
     expect(result).toContain("↑")
-    expect(result).toContain("○")
+    expect(result).toContain("out")
+    expect(result).toContain("○ cr")
     expect(result).toContain("200")
     expect(result).toContain("▹")
-    expect(result).toContain("claude-sonnet-4")
+    expect(result).toContain("[anthropic/claude-sonnet-4]")
   })
 
   test("无首 token 时 TTFT 显示 --", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     const result = formatBar(m, 2000)
-    expect(result).toContain("⏱--")
+    expect(result).toContain("⏱ TTFT --")
   })
 
-  test("输入 token 为 0 时不显示输入行", () => {
+  test("输入 token 为 0 时仍然显示输入行", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     const result = formatBar(m, 2000)
+    expect(result).toContain("↓ 0 in")
+  })
+
+  test("visible 配置可隐藏指标", () => {
+    const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
+    m.firstTokenTime = 1100
+    m.estimatedOutputTokens = 100
+    const config = {
+      refreshIntervalMs: 200, holdDurationMs: 5000, estimationRatio: 4,
+      visible: { speed: true, ttft: false, input: false, output: true, cache: false, elapsed: false, model: false },
+    }
+    const result = formatBar(m, 2000, config)
+    expect(result).toContain("⚡")
+    expect(result).toContain("↑")
+    expect(result).not.toContain("⏱")
     expect(result).not.toContain("↓")
+    expect(result).not.toContain("○")
+    expect(result).not.toContain("▹")
+    expect(result).not.toContain("[")
+  })
+
+  test("无首 token 时 TTFT 显示 --", () => {
+    const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
+    const result = formatBar(m, 2000)
+    expect(result).toContain("⏱ TTFT --")
+  })
+
+  test("输入 token 为 0 时仍然显示输入行", () => {
+    const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
+    const result = formatBar(m, 2000)
+    expect(result).toContain("↓ 0 in")
   })
 })
 

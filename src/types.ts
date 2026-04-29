@@ -30,12 +30,30 @@ export interface BarConfig {
   refreshIntervalMs: number
   holdDurationMs: number
   estimationRatio: number
+  visible: {
+    speed: boolean
+    ttft: boolean
+    input: boolean
+    output: boolean
+    cache: boolean
+    elapsed: boolean
+    model: boolean
+  }
 }
 
 export const DEFAULT_CONFIG: BarConfig = {
   refreshIntervalMs: 200,
   holdDurationMs: 5000,
   estimationRatio: 4.0,
+  visible: {
+    speed: true,
+    ttft: true,
+    input: true,
+    output: true,
+    cache: true,
+    elapsed: true,
+    model: true,
+  },
 }
 
 /**

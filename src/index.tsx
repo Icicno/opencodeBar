@@ -180,6 +180,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
           <BarFooter
             getMetrics={() => currentRequest}
             refreshIntervalMs={config.refreshIntervalMs}
+            barConfig={config}
           />
         )
       },

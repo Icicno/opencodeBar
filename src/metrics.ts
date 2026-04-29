@@ -1,5 +1,5 @@
 // src/metrics.ts
-import type { RequestMetrics } from "./types"
+import type { BarConfig, RequestMetrics } from "./types"
 
 /**
  * 与 OpenCode 内部一致的 token 估算：
@@ -77,31 +77,33 @@ export function formatDuration(ms: number): string {
 
 /**
  * 格式化完整状态栏字符串。
- * 使用终端友好的 Unicode 符号，避免 emoji 宽度不一致：
- *   ▸ speed   ⏱ ttft   ↓ input   ↑ output   ○ cache   ▹ elapsed   model
- * 示例：▸42.5/s  ⏱312ms  ↓1.2K  ↑639  ○200  ▹15.0s  claude-sonnet-4
+ * 格式：⚡ 42.5 t/s  ⏱ TTFT 312ms  ↓ 1.2K in  ↑ 639 out  ○ cr 200  ▹ 15.0s  [model]
+ * 通过 config.visible 控制各指标的显示/隐藏。
  */
-export function formatBar(m: RequestMetrics, now: number): string {
+export function formatBar(m: RequestMetrics, now: number, config?: BarConfig): string {
   const tps = getTps(m, now)
   const ttft = getTtft(m)
   const inputTokens = getDisplayInputTokens(m)
   const outputTokens = getDisplayOutputTokens(m)
   const cacheRead = m.hasExactTokens ? Math.max(0, m.exactCacheReadTokens) : 0
   const elapsedMs = now - m.requestStartTime
+  const vis = config?.visible
 
   const parts: string[] = []
 
-  parts.push(`▸${tps.toFixed(1)}/s`)
-  parts.push(`⏱${ttft !== null ? formatDuration(ttft) : "--"}`)
-  if (inputTokens > 0) parts.push(`↓${formatTokens(inputTokens)}`)
-  parts.push(`↑${formatTokens(outputTokens)}`)
-  if (cacheRead > 0) parts.push(`○${formatTokens(cacheRead)}`)
-  parts.push(`▹${formatDuration(elapsedMs)}`)
+  if (!vis || vis.speed)   parts.push(`⚡ ${tps.toFixed(1)} t/s`)
+  if (!vis || vis.ttft)    parts.push(`⏱ TTFT ${ttft !== null ? formatDuration(ttft) : "--"}`)
+  if (!vis || vis.input)   parts.push(`↓ ${formatTokens(inputTokens)} in`)
+  if (!vis || vis.output)  parts.push(`↑ ${formatTokens(outputTokens)} out`)
+  if (!vis || vis.cache)   parts.push(`○ cr ${cacheRead}`)
+  if (!vis || vis.elapsed) parts.push(`▹ ${formatDuration(elapsedMs)}`)
 
-  const modelLabel = m.providerID && m.modelID
-    ? `${m.providerID}/${m.modelID}`
-    : m.modelID || "unknown"
-  parts.push(modelLabel)
+  if (!vis || vis.model) {
+    const modelLabel = m.providerID && m.modelID
+      ? `${m.providerID}/${m.modelID}`
+      : m.modelID || "unknown"
+    parts.push(`[${modelLabel}]`)
+  }
 
   return parts.join("  ")
 }

@@ -31,6 +31,9 @@ export function getConfig(): BarConfig {
       if (typeof parsed.estimationRatio === "number" && parsed.estimationRatio > 0) {
         merged.estimationRatio = parsed.estimationRatio
       }
+      if (parsed.visible && typeof parsed.visible === "object") {
+        merged.visible = { ...merged.visible, ...parsed.visible }
+      }
     } catch {
       // 静默回退到默认值
     }
