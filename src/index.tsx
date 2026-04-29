@@ -70,11 +70,13 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
         currentRequest.isComplete = true
         currentRequest.completeTime = performance.now()
         log(`request complete: session=${sessionID}`)
-        setTimeout(() => {
-          if (currentRequest?.sessionID === sessionID) {
-            currentRequest = null
-          }
-        }, config.holdDurationMs)
+        if (config.holdDurationMs > 0) {
+          setTimeout(() => {
+            if (currentRequest?.sessionID === sessionID) {
+              currentRequest = null
+            }
+          }, config.holdDurationMs)
+        }
       }
     }
   })
