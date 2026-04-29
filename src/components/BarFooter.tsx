@@ -1,4 +1,5 @@
 /** @jsxImportSource @opentui/solid */
+/** @jsxRuntime automatic */
 import type { RequestMetrics } from "../types"
 import { formatBar } from "../metrics"
 import { createSignal, onCleanup } from "solid-js"

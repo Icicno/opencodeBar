@@ -16,30 +16,38 @@ TypeError: undefined is not an object (evaluating 'H().length')
     at onKeyDown ...
 ```
 
+![alt text](image.png)
+
 错误发生在 SolidJS/opentui 渲染链的 `H().length` 处，`H()` 返回 `undefined` 而非 JSX 元素。
 
 ## 二、根因分析
+
+> **更新于 2026-04-29**: 初始诊断仅覆盖了三个表层原因。深入 OpenCode 插件加载源码后发现了两个更根本的原因。
 
 ### 调用链追踪
 
 ```
 OpenCode TUI 加载插件
-  → .opencode/opencode.json: "file://../dist/index.js"
-  → 加载预构建的 dist/index.js
-  → 执行 api.slots.register({ home_footer() { ... } })
-  → slot 函数被调用 → 返回 BarFooter({...}) 的返回值
-  → BarFooter 返回原始数组 ["box", {}, ["text", {}, "..."]] 或 require 返回值
-  → SolidJS 渲染器期望 JSX.Element，收到 undefined/非标准格式
-  → 内部 H().length 崩溃
+  → .opencode/opencode.json: "file:///Volumes/raw/ai/opencodeBar/src/index.tsx"
+  → readV1Plugin() 检测 mod.default 是否有 tui 属性
+  → 若没有 tui 属性 → 按 Server 插件加载 → api 是 PluginInput → api.slots 不存在
+  → 若有 tui 属性 → 按 TUI 插件加载
+  → Bun 动态 import .tsx 文件 → 需要编译 JSX
+  → @jsxImportSource @opentui/solid → Bun 需解析 @opentui/solid/jsx-runtime
+  → @opentui/solid 不在本项目的 node_modules → 解析失败 → JSX 编译失败
+  → 未编译的 JSX 语法被当作 JavaScript 执行 → H().length 崩溃
 ```
 
-### 三个并发根因
+### 根因清单（按优先级）
 
-| # | 位置 | 问题 | 说明 |
-|---|------|------|------|
-| **1** | `BarFooter.tsx:47` | `require("@opentui/solid")` | ESM 上下文中 `require` 不工作，`box()` 返回 `undefined` |
-| **2** | `BarFooter.tsx:55` | 回退 `["box", {}, ...]` 原始数组 | 不是有效的 SolidJS 虚拟 DOM 节点（应用期 `h()` 调用创建） |
-| **3** | `index.ts:183` | `BarFooter({...})` 直接函数调用 | 绕过了 SolidJS JSX 组件创建流程（应为 `<BarFooter />`） |
+| # | 类别 | 根因 | 来源文件 | 说明 |
+|---|------|------|----------|------|
+| **A** | **插件导出格式** | 未使用 v1 模块格式 | `src/index.ts` | 必须 `export default { id, tui: fn }`，而非 `export default fn`。OpenCode 的 `readV1Plugin()` (shared.ts:272-303) 通过检测 `mod.default.tui` 来区分 TUI/Server 插件 |
+| **B** | **JSX 模块解析** | @opentui/solid 未安装 | `src/index.tsx` | Bun 编译 JSX 时需解析 `@opentui/solid/jsx-runtime`，但该包不在本项目的 `node_modules` 中 |
+| **C** | **file:// URL 格式** | 相对路径在 macOS 不合法 | `.opencode/opencode.json` | `file://../src/index.tsx` 会报 `File URL host must be "localhost" or empty on darwin`，需用绝对路径 |
+| **1** | 渲染方式 | `require("@opentui/solid")` | `BarFooter.tsx:47` | ESM 上下文中 `require` 不工作，`box()` 返回 `undefined` |
+| **2** | 渲染方式 | 回退原始数组 `["box", ...]` | `BarFooter.tsx:55` | 不是有效的 SolidJS 虚拟 DOM 节点 |
+| **3** | 渲染方式 | `BarFooter({...})` 直接函数调用 | `index.ts:183` | 绕过 SolidJS JSX 组件创建流程，应为 `<BarFooter />` |
 
 ### 对比正确模式
 
@@ -58,7 +66,46 @@ api.slots.register({
 
 ## 三、修复方案
 
-### 3.1 BarFooter.tsx — 标准 JSX 渲染
+### 3.0 修复 A — 插件导出格式（v1 模块格式）
+
+**修复前**：
+```typescript
+export default plugin
+export { plugin }
+```
+OpenCode 无法识别为 TUI 插件，按 Server 插件加载 → `api.slots` 不存在。
+
+**修复后**：
+```typescript
+const pluginModule: { id: string; tui: TuiPlugin } = {
+  id: "opencode-bar",
+  tui: plugin,
+}
+export default pluginModule
+```
+
+### 3.1 修复 B — 安装 @opentui/solid
+
+```bash
+bun add solid-js @opentui/solid @opentui/core
+```
+
+Bun 编译 JSX 时需解析 `@opentui/solid/jsx-runtime`，该包必须在项目 `node_modules` 中。
+
+### 3.2 修复 C — file:// URL 使用绝对路径
+
+**修复前**：
+```jsonc
+{ "plugin": ["file://../src/index.tsx"] }
+// 报错: File URL host must be "localhost" or empty on darwin
+```
+
+**修复后**：
+```jsonc
+{ "plugin": ["file:///Volumes/raw/ai/opencodeBar/src/index.tsx"] }
+```
+
+### 3.3 BarFooter.tsx — 标准 JSX 渲染（根因 1、2）
 
 **修复前**（错误）：
 ```tsx
@@ -92,7 +139,7 @@ export function BarFooter(props) {
 }
 ```
 
-### 3.2 index.ts → index.tsx — JSX + 正确 slot 签名
+### 3.4 index.ts → index.tsx — JSX + 正确 slot 签名 + 正确导出
 
 **修复后**：
 ```tsx
@@ -113,7 +160,7 @@ api.slots.register({
 })
 ```
 
-### 3.3 加载方式 — 源 .tsx 而非预构建 .js
+### 3.5 加载方式 — 源 .tsx 而非预构建 .js，@opentui/solid 已安装
 
 **修复前**：`.opencode/opencode.json` 指向预构建产物
 ```jsonc
@@ -121,19 +168,25 @@ api.slots.register({
 ```
 问题：tsup 无法正确编译 `@opentui/solid` 的 JSX（需要特殊 SolidJS transform）
 
-**修复后**：指向源文件，由 OpenCode Bun 运行时直接加载
-```jsonc
-{ "plugin": ["file://../src/index.tsx"] }
-```
-OpenCode 的 Bun 运行时内置了 `@opentui/solid/preload` + `@opentui/solid/bun-plugin`，能在运行时正确编译 JSX。
+**最终方案**：加载源 .tsx 文件（Bun 运行时编译 JSX）+ 本地安装 @opentui/solid：
 
-### 3.4 tsup 配置适配
+```jsonc
+// .opencode/opencode.json — 使用绝对路径
+{ "plugin": ["file:///Volumes/raw/ai/opencodeBar/src/index.tsx"] }
+```
+
+```bash
+# 安装 JSX 运行时依赖
+bun add solid-js @opentui/solid @opentui/core
+```
+
+### 3.6 tsup 配置适配
 
 ```ts
 export default defineConfig({
   entry: ["src/index.tsx"],
-  external: ["@opencode-ai/plugin", "@opentui/solid", "@opentui/core", "solid-js"],
-  dts: false,  // DTS 需要 @opentui/solid/jsx-runtime 本地安装，发布前再开
+  external: ["@opencode-ai/plugin", "@opencode-ai/sdk", "@opentui/solid", "@opentui/core", "solid-js"],
+  dts: true,  // @opentui/solid/jsx-runtime 已本地安装，DTS 可正常生成
   esbuildOptions(options) {
     options.jsx = "preserve"  // JSX 由 Bun 运行时处理
   },
@@ -142,11 +195,13 @@ export default defineConfig({
 
 ## 四、关键知识点
 
-1. **`@opentui/solid` 的 JSX 必须由 Bun 运行时编译**——esbuild/tsup 不持此 transform
-2. **TUI 插件 slot 函数签名为 `(context, props) => JSX.Element`**——不是零参数
-3. **TUI 插件中不要使用 `require`**——OpenCode 运行在 ESM 环境
-4. **不要在 TUI 插件中直接调用组件函数**——必须通过 JSX 语法（`<Component />`）
-5. **本地开发时加载源 .tsx 文件**——OpenCode Bun 运行时原生支持
+1. **TUI 插件必须使用 v1 模块导出格式**：`export default { id, tui: fn }`，而非 `export default fn`
+2. **`@opentui/solid` 必须作为项目 dependency 安装**：Bun 编译 JSX 时需要解析 `@opentui/solid/jsx-runtime`
+3. **`file://` URL 在 macOS 上必须使用绝对路径**：`file:///absolute/path`，不能用相对路径
+4. **TUI 插件 slot 函数签名为 `(context, props) => JSX.Element`**——不是零参数
+5. **不要在 TUI 插件中直接调用组件函数**——必须通过 JSX 语法（`<Component />`）
+6. **本地开发时加载源 .tsx 文件**——Bun 运行时原生支持 TypeScript + JSX
+7. **`api.slots.register` 仅存在于 TUI 插件上下文中**——Server 插件的 api 是 `PluginInput`
 
 ## 五、参考
 

@@ -1,4 +1,5 @@
 /** @jsxImportSource @opentui/solid */
+/** @jsxRuntime automatic */
 import type { TuiPlugin, TuiPluginMeta, TuiSlotContext } from "@opencode-ai/plugin/tui"
 import type { Event } from "@opencode-ai/sdk/v2"
 import type { RequestMetrics, SessionFilter } from "./types"
@@ -201,5 +202,11 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   log("opencode-bar plugin initialized")
 }
 
-export default plugin
-export { plugin }
+// V1 模块格式：必须 default export 一个带 tui 属性的对象
+// OpenCode TUI 插件系统通过检测 mod.default.tui 来识别 TUI 插件
+const pluginModule: { id: string; tui: TuiPlugin } = {
+  id: "opencode-bar",
+  tui: plugin,
+}
+
+export default pluginModule

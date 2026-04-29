@@ -1,4 +1,4 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "plugin": ["file://../src/index.tsx"]
+  "plugin": ["file:///Volumes/raw/ai/opencodeBar/src/index.tsx"]
 }

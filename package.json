@@ -30,11 +30,13 @@
     "tsx": "^4.21.0",
     "typescript": "^5.0.0"
   },
+  "dependencies": {
+    "@opentui/solid": "^0.2.0",
+    "@opentui/core": "^0.2.0",
+    "solid-js": "^1.9.12"
+  },
   "peerDependencies": {
     "@opencode-ai/plugin": "*",
-    "@opencode-ai/sdk": "*",
-    "@opentui/solid": "*",
-    "@opentui/core": "*",
-    "solid-js": "*"
+    "@opencode-ai/sdk": "*"
   }
 }
