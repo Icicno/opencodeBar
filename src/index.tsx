@@ -87,10 +87,8 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     if (!shouldTrackSession(sessionID)) return
     if (field !== "text") return
 
-    const now = performance.now()
-
     if (!currentRequest || currentRequest.sessionID !== sessionID) {
-      currentRequest = createFreshMetrics(sessionID, messageID, "", "", now)
+      currentRequest = createFreshMetrics(sessionID, messageID, "", "", performance.now())
     }
 
     if (currentRequest.messageID !== messageID) {
@@ -98,11 +96,11 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     }
 
     if (currentRequest.firstTokenTime === null) {
-      currentRequest.firstTokenTime = now
+      currentRequest.firstTokenTime = performance.now()
     }
 
     currentRequest.estimatedOutputTokens += estimateTokens(delta, config.estimationRatio)
-    currentRequest.lastDeltaTime = now
+    currentRequest.lastDeltaTime = performance.now()
     currentRequest.isStreaming = true
   })
 

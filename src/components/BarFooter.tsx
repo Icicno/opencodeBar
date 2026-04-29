@@ -27,8 +27,7 @@ export function BarFooter(props: BarFooterProps) {
   const interval = setInterval(tick, props.refreshIntervalMs)
   onCleanup(() => clearInterval(interval))
 
-  const text = display()
   return (
-    <text>{text}</text>
+    <text>{display()}</text>
   )
 }
