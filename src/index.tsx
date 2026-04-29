@@ -180,7 +180,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   api.slots.register({
     order: 50,
     slots: {
-      home_footer(_ctx: TuiSlotContext, _props: {}) {
+      session_prompt_right(_ctx: TuiSlotContext, _props: { session_id: string }) {
         return <text>● HELLO FROM BAR</text>
       },
     },
