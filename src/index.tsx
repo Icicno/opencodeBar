@@ -12,6 +12,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   const config = getConfig()
 
   let currentRequest: RequestMetrics | null = null
+  let holdTimer: ReturnType<typeof setTimeout> | null = null
   const sessionParents = new Map<string, string | null | undefined>()
   const sessionModels = new Map<string, { modelID: string; providerID: string }>()
   const userMessageIds = new Set<string>()
@@ -48,8 +49,14 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     if (!shouldTrackSession(sessionID)) return
 
     if (status?.type === "busy") {
+      // 取消 hold timer（工具调用后重新请求模型时，不应被上一轮的 timer 清空）
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null }
       if (currentRequest && currentRequest.sessionID !== sessionID) {
         currentRequest = null
+      } else if (currentRequest && currentRequest.sessionID === sessionID && currentRequest.isComplete) {
+        const prev = currentRequest
+        currentRequest = createFreshMetrics(sessionID, "", prev.modelID, prev.providerID, performance.now())
+        log(`new model request after tool call: session=${sessionID}`)
       }
     }
 
@@ -60,7 +67,8 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
         currentRequest.completeTime = performance.now()
         log(`request complete: session=${sessionID}`)
         if (config.holdDurationMs > 0) {
-          setTimeout(() => {
+          holdTimer = setTimeout(() => {
+            holdTimer = null
             if (currentRequest?.sessionID === sessionID) {
               currentRequest = null
             }
