@@ -1,4 +1,1 @@
-{
-  "$schema": "https://opencode.ai/config.json",
-  "plugin": ["file:///Volumes/raw/ai/opencodeBar/src/index.tsx"]
-}
+{ "plugin": ["file:///Volumes/raw/ai/opencodeBar/src/index.ts"] }
