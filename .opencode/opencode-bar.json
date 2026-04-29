@@ -1,7 +1,7 @@
 {
   "enableLogging": true,
   "refreshIntervalMs": 1000,
-  "holdDurationMs": 10000,
+  "holdDurationMs": 0,
   "estimationRatio": 4.0,
   "visible": {
     "speed": true,
