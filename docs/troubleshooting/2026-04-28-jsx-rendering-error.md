@@ -8,9 +8,9 @@
 
 ## 问题总览
 
-开发过程中共遇到 **9 个主要问题**，按发现顺序记录。每个问题包含：现象、根因、修复方案、经验教训。
+开发过程中共遇到 **14 个问题**，按发现顺序记录。
 
-| # | 阶段 | 问题 | 根因类别 | 
+| # | 阶段 | 问题 | 根因类别 |
 |---|------|------|----------|
 | 1 | 接入 | JSX 渲染崩溃 `H().length` | JSX 编译 + 模块解析 |
 | 2 | 接入 | 插件不被识别为 TUI 插件 | 导出格式 |
@@ -19,8 +19,13 @@
 | 5 | 测试 | slot 只在首页显示 | slot 作用域 |
 | 6 | 测试 | 状态栏不随数据更新 | SolidJS 响应式 |
 | 7 | 测试 | modelID 显示 unknown | 事件时序 |
-| 8 | 测试 | 输入 tokens 流式中为 0 | 数据可用性 |
-| 9 | 优化 | 格式与配置需求变更 | 需求迭代 |
+| 8 | 测试 | 输入 tokens 始终为 0（3 层叠加根因） | 数据可用性 + 事件时序 |
+| 9 | 测试 | 缓存读取 tokens 大数未格式化 | 格式化遗漏 |
+| 10 | 测试 | 运行时间在工具调用期间持续计数 | 指标重置逻辑 |
+| 11 | 测试 | `holdDurationMs=0` 无效（5 秒后消失） | 配置验证 |
+| 12 | 优化 | 运行时间小数位导致 UI 跳动 | 显示精度 |
+| 13 | 优化 | 显示格式统一调整 | 需求迭代 |
+| 14 | 优化 | 字体颜色不跟随系统主题 | 主题集成 |
 
 ---
 
@@ -29,163 +34,203 @@
 **现象**：接入 OpenCode 后启动报 `TypeError: undefined is not an object (evaluating 'H().length')`
 
 **根因**（三个并发问题）：
-1. `BarFooter.tsx` 使用 `require("@opentui/solid")` — ESM 上下文中 `require` 失败，`box()` 返回 `undefined`
-2. `index.ts` 直接调用 `BarFooter({...})` 而非 JSX `<BarFooter />` — 绕过 SolidJS reconciler
-3. `@opentui/solid` 未安装在项目 `node_modules` — Bun 编译 JSX 时无法解析 `@opentui/solid/jsx-runtime`
+1. `BarFooter.tsx` 使用 `require("@opentui/solid")` — ESM 上下文中 `require` 失败
+2. `index.ts` 直接调用 `BarFooter({...})` 而非 JSX `<BarFooter />`
+3. `@opentui/solid` 未安装在项目 `node_modules`
 
-**修复**：
-- BarFooter.tsx 改用 `/** @jsxImportSource @opentui/solid */` pragma + 标准 JSX 语法
-- index.tsx 使用 `<BarFooter />` JSX 语法
-- 安装 `solid-js @opentui/solid @opentui/core` 到 dependencies
-
-**教训**：OpenCode 的 `@opentui/solid` 不像普通 npm 包一样自动可用，TUI 插件必须自行安装 JSX 运行时依赖。
+**修复**：改用 JSX pragma + 标准 JSX 语法 + 安装依赖。
 
 ---
 
 ## 问题 2：插件不被识别为 TUI 插件
 
-**现象**：OpenCode 启动日志报 `Plugin must default export an object with server()` 插件加载失败
+**现象**：`Plugin must default export an object with server()`
 
-**根因**：使用 `export default plugin`（函数），OpenCode 的 `readV1Plugin()` (shared.ts:272-303) 检测 `mod.default.tui` 属性来区分 TUI/Server 插件。没有 `tui` 属性 → 按 Server 插件加载 → 期望 `server()` 函数 → 失败。
+**根因**：OpenCode 的 `readV1Plugin()` 通过检测 `mod.default.tui` 区分 TUI/Server 插件。
 
-**修复**：
-```typescript
-const pluginModule: { id: string; tui: TuiPlugin } = {
-  id: "opencode-bar",
-  tui: plugin,
-}
-export default pluginModule
-```
-
-**教训**：OpenCode TUI 插件**必须**使用 v1 模块格式 `export default { id, tui: fn }`。这在官方文档中未明确说明，需要阅读源码 `packages/opencode/src/plugin/shared.ts` 确认。
+**修复**：`export default { id: "opencode-bar", tui: plugin }`
 
 ---
 
 ## 问题 3：`file://` URL 格式问题
 
-**现象**：macOS 上 `file://../src/index.tsx` 报 `File URL host must be "localhost" or empty on darwin`
+**现象**：macOS 上 `file://../path` 报 `File URL host must be "localhost" or empty`
 
-**根因**：`file://` 协议在 macOS 的 URL 解析中，`//` 后面期望是 host（如 `localhost`），相对路径 `../` 被解析为 host 而非路径。
-
-**修复**：使用绝对路径 `file:///Volumes/raw/ai/opencodeBar/src/index.tsx`
-
-**教训**：`file://` URL 在不同操作系统行为不一致，统一使用绝对路径 `file:///full/path` 可避免歧义。
+**修复**：使用绝对路径 `file:///full/path`
 
 ---
 
 ## 问题 4：配置文件混淆 — opencode.json vs tui.json
 
-**现象**：即使修复了导出格式（问题 2），插件仍然被 Server 加载器加载并失败。TUI 加载器从未尝试加载。
+**现象**：插件仍被 Server 加载器加载并失败。
 
-**根因**：OpenCode 有**两套独立的配置加载系统**：
-- `opencode.json` → Server 插件加载器读取
-- `tui.json` → TUI 插件加载器读取
+**根因**：OpenCode 有两套独立配置系统：`opencode.json`（Server）和 `tui.json`（TUI）。
 
-插件配置写在 `opencode.json` 中 → Server 加载器先发现并尝试加载 → 因缺少 `server()` 导出而失败 → TUI 加载器看不到这个配置。
-
-**修复**：创建 `.opencode/tui.json`，将 plugin 字段从 `opencode.json` 移到 `tui.json`。
-
-**教训**：这是最隐蔽的一个问题。错误信息指向 Server 加载器，但实际需求是 TUI 加载。必须理解 OpenCode 的双配置系统。关键源码：
-- TUI 加载器：`packages/opencode/src/cli/cmd/tui/plugin/runtime.ts`
-- TUI 配置：`packages/opencode/src/cli/cmd/tui/config/tui.ts`
+**修复**：创建 `.opencode/tui.json`，从 `opencode.json` 移除 plugin 字段。
 
 ---
 
 ## 问题 5：home_footer slot 只在首页显示
 
-**现象**：`home_footer` slot 注册成功，但进入对话后状态栏消失。
+**现象**：进入对话后状态栏消失。
 
-**根因**：`home_footer` 是 OpenCode 首页（home route）专用的 slot，仅在首页渲染。进入会话页面后不再显示。
-
-**修复**：改用 `session_prompt_right` slot（输入框右侧），在会话页面中始终可用。
-
-**教训**：OpenCode 的 slot 系统有明确的作用域：
-- `home_footer` / `home_bottom` / `home_logo` / `home_prompt` → 仅首页
-- `session_prompt_right` / `sidebar_content` / `sidebar_footer` → 会话页面
-- 选择 slot 前需确认其渲染作用域。
+**根因**：`home_footer` 是首页专用 slot。改用 `session_prompt_right`（输入框右侧）。
 
 ---
 
 ## 问题 6：SolidJS 响应式不生效
 
-**现象**：状态栏显示空白或初始值，不随数据更新。
+**现象**：状态栏不随数据更新。
 
-**根因**：`const text = display()` 在 JSX 外部捕获值为普通字符串，不会随 SolidJS 信号变化而更新。
-
-**修复**：改为 `<text>{display()}</text>` 在 JSX 内直接调用信号函数，SolidJS 的响应式系统才能追踪依赖。
-
-**教训**：SolidJS 的响应式依赖追踪是**编译时**的。信号函数必须在 JSX 模板内调用才能被追踪，在外部赋值后传入会丢失响应性。
+**根因**：`const text = display()` 在 JSX 外部捕获值。改为 `<text>{display()}</text>` 在 JSX 内调用。
 
 ---
 
 ## 问题 7：modelID 显示 unknown
 
-**现象**：流式过程中模型标识始终显示 `unknown`。
+**现象**：流式中模型标识始终为 `unknown`。
 
-**根因**：`message.updated(assistant)` 事件可能先于 `message.updated(user)` 到达。此时 `currentRequest` 尚未创建（为 null），assistant 消息中的 modelID 无处存储。
+**根因**：`message.updated(assistant)` 可能先于 `message.updated(user)` 到达。
 
-**修复**：添加 per-session 缓存 `sessionModels Map<string, { modelID, providerID }>`。assistant 消息到达时立即缓存 modelID，后续创建 RequestMetrics 时从缓存恢复。
-
-**教训**：OpenCode 事件的到达顺序不能假设。assistant 消息的创建可能在 user 消息之前触发 `message.updated`。需要在两个方向都做防御性缓存。
+**修复**：per-session 缓存 `sessionModels Map`，assistant 消息到达时立即缓存。
 
 ---
 
-## 问题 8：输入 tokens 流式中显示 0
+## 问题 8：输入 tokens 始终为 0（3 层叠加根因）
 
-**现象**：流式过程中 `↓ 0 in`，直到请求完成后才显示精确值。
+**现象**：`↓` 指标始终显示 0，无论流式中还是完成后。
 
-**根因**：`getDisplayInputTokens` 原来仅在 `hasExactTokens` 为 true 时返回值，否则返回 0。输入 token 的精确值只有 API 响应时才返回，流式过程中不可用。
+这是最复杂的问题，需要 3 轮调试才找到全部根因：
 
-**修复**：与输出 tokens 保持一致的双通道机制：
-- 流式中：从 `message.updated(role=user)` 的消息内容估算 `text.length / 4`
-- 完成后：API 返回的 `tokens.input` 精确值覆盖
+### 根因 8a：UserMessage 没有 content/text 字段
 
-**教训**：输入 tokens 的 API 精确值确实只有完成后才可用，但可以通过用户消息内容做粗略估算。估算值虽然不精确（不含 system prompt、工具描述等），但提供了有意义的进度参考。
+```typescript
+const userText = (info as any).content ?? (info as any).text ?? ""  // 始终为 ""
+```
+
+OpenCode 的 `UserMessage` 结构只有 `id, sessionID, role, time, agent, model`。用户消息文本存储在 Part 对象中，不在 message 本身。
+
+**修复**：监听 `message.part.updated` 事件，从 `part.text` 获取用户文本。
+
+### 根因 8b：message.updated(user) 对同一消息触发两次
+
+日志证据：
+```
+message.updated(user) id=xxx → estimatedInputTokens=2 ✅
+message.part.updated(text)  → estimatedInputTokens=2 ✅
+message.updated(user) id=xxx → 创建新 metrics，estimatedInputTokens=0 ❌
+```
+
+第二次触发重新创建了 `currentRequest`，重置了估算值。
+
+**修复**：守卫 `currentRequest.messageID === userMsgID` 跳过重复。
+
+### 根因 8c：Assistant 消息刚创建时 tokens 全零
+
+日志证据：
+```
+estimated input tokens: 2 ✅
+assistant tokens: {"input":0,"output":0,"reasoning":0,"cache":{"read":0,"write":0}} ❌
+```
+
+`message.updated(assistant)` 在消息刚创建时触发一次，tokens 全部为 0。`hasExactTokens=true` + 全零覆盖了估算值。
+
+**修复**：只有 tokens 中至少一个值 > 0 时才设置 `hasExactTokens`。
+
+### 根因 8d（附带）：tokens.input 已减去 cache tokens
+
+OpenCode 的 `AssistantMessage.tokens.input` = `inputTokens - cacheRead - cacheWrite`。全缓存时为 0。
+
+**修复**：`getDisplayInputTokens` 返回 `input + cache.read + cache.write`（实际发送给模型的总量）。
+
+### 调试方法
+
+通过临时启用强制日志 + 固定日志路径到 `~/.config/opencode/` 解决了日志不可见的问题（`process.cwd()` 不是项目目录）。
 
 ---
 
-## 问题 9：格式与配置需求迭代
+## 问题 9：缓存读取 tokens 大数未格式化
 
-**需求变更记录**：
+**现象**：缓存命中 176320 直白显示，而输入/输出 tokens 显示为 176.3K。
 
-| 变更 | 原设计 | 最终方案 |
-|------|--------|----------|
-| 显示格式 | `▸42.5/s  ⏱312ms  ↓1.2K  ↑639  ○200  ▹15.0s  model` | `⚡ 42.5 t/s  ⏱ TTFT 312ms  ↓ 1.2K in  ↑ 639 out  ○ cr 200  ▹ 15.0s  [model]` |
-| 条件显示 | 输入为 0 时隐藏 `↓`，缓存为 0 时隐藏 `○` | 固定显示所有指标 |
-| 可见性配置 | 无 | `visible` 对象控制每个指标的显示/隐藏 |
-| 保留时长 | idle 后固定 5 秒清空 | `holdDurationMs=0` 时永久显示 |
-| 刷新间隔 | 1000ms | 200ms |
+**修复**：`formatBar` 中 cache 使用 `formatTokens()` 函数。
 
 ---
 
-## 关键技术发现（开发过程中的源码分析）
+## 问题 10：运行时间在工具调用期间持续计数
+
+**现象**：模型返回工具调用 → 工具执行 → 模型再次请求，期间运行时间持续累加，被当作第二次请求的运行时间。
+
+**事件流**：
+```
+busy → [请求1 流式] → idle → [工具执行] → busy → [请求2 流式] → idle
+```
+
+**修复**：当 `session.status(busy)` 到达同 session 且 `isComplete=true` 时，创建新 metrics（保留 modelID/providerID）。同时取消上一轮的 hold timer。
+
+---
+
+## 问题 11：holdDurationMs=0 配置被拒绝
+
+**现象**：设置 `holdDurationMs: 0` 后，bar 仍在 5 秒后消失。
+
+**根因**：配置验证 `holdDurationMs >= 1000` 拒绝了 0，回退到默认值 5000。
+
+**修复**：验证改为 `=== 0 || >= 1000`。
+
+---
+
+## 问题 12：运行时间小数位导致 UI 跳动
+
+**现象**：`▹ 0.3s → 0.5s → 0.8s`，每 200ms 刷新时小数位跳动，观感差。
+
+**修复**：`formatElapsed` 使用 `Math.floor(ms / 1000)` 整数秒，如 `▹ 0s → 1s → 2s`。
+
+---
+
+## 问题 13：显示格式统一调整
+
+| 变更项 | 之前 | 最终 |
+|--------|------|------|
+| TTFT 标签 | `⏱ TTFT 312ms` | `⏱ 312ms` |
+| 缓存前缀 | `○ cr 200` | `○ 200` |
+| 运行时间 | `▹ 15.0s` | `▹ 15s` |
+| 缓存大数 | `○ cr 176320` | `○ 176.3K` |
+
+最终格式：`⚡ 42.5 t/s  ⏱ 312ms  ↓ 1.2K in  ↑ 639 out  ○ 200  ▹ 15s  [anthropic/claude-sonnet-4]`
+
+---
+
+## 问题 14：字体颜色不跟随系统主题
+
+**现象**：bar 文字颜色固定，切换主题后不变化。
+
+**修复**：BarFooter 接收 `TuiTheme`，使用 `<text fg={props.theme.current.text}>` 跟随系统主题。
+
+---
+
+## 关键技术发现
 
 ### OpenCode 插件系统
 
 | 发现 | 来源 |
 |------|------|
-| TUI 插件必须 default export `{ id, tui }` | `packages/opencode/src/plugin/shared.ts:272-303` |
-| `tui.json` 和 `opencode.json` 是独立的配置系统 | `packages/opencode/src/cli/cmd/tui/config/tui.ts` |
-| `@opentui/solid` JSX 需要 Bun preload + 本地安装 | `packages/opencode/bunfig.toml` |
-| Slot 注册有 `id?: never` 约束，不能自定义 id | `packages/plugin/src/tui.ts:374-385` |
+| TUI 插件必须 default export `{ id, tui }` | `shared.ts:272-303` |
+| `tui.json` 和 `opencode.json` 是独立的配置系统 | `cli/cmd/tui/config/tui.ts` |
+| `@opentui/solid` JSX 需本地安装 + Bun preload | `bunfig.toml` |
+| `UserMessage` 没有 content/text 字段，内容在 Part 中 | `message-v2.ts:379-401` |
+| `message.updated` 对同一消息可多次触发 | 实际日志验证 |
+| `AssistantMessage.tokens.input` 已减去 cache tokens | `session.ts:getUsage()` |
 
-### OpenCode Token 系统
+### 调试经验
 
-| 发现 | 来源 |
+| 经验 | 说明 |
 |------|------|
-| 内部估算使用 `CHARS_PER_TOKEN = 4` | `packages/opencode/src/util/token.ts` |
-| 精确 token 来自 AI SDK `usage` 对象 | `packages/opencode/src/session/session.ts:getUsage()` |
-| `AssistantMessage.tokens.input` 已减去 cache tokens | 同上 |
-| 流式中不做 token 计数（仅字符串拼接） | `packages/opencode/src/cli/cmd/tui/context/sync.tsx` |
-
-### OpenCode Event 系统
-
-| 发现 | 来源 |
-|------|------|
-| `message.part.delta` 仅含 `{ sessionID, messageID, partID, field, delta }` | `packages/opencode/src/session/message-v2.ts:625-634` |
-| `session.status` 含 `{ sessionID, status: { type: "busy"\|"idle"\|"retry" } }` | `packages/opencode/src/session/status.ts` |
-| `message.updated` 含完整 Message 对象（含 tokens） | `packages/opencode/src/session/message-v2.ts:606-612` |
-| 事件到达顺序不保证（assistant 可能先于 user） | 实际测试发现 |
+| `process.cwd()` 不是插件目录 | 日志路径应使用 `homedir()` 绝对路径 |
+| 配置验证需允许特殊值 | `0` 是合法值，不应被 `>= N` 拒绝 |
+| 事件到达顺序不可假设 | 防御性缓存 + 去重守卫 |
+| assistant 消息初始 tokens 全零 | 需过滤全零避免覆盖估算值 |
+| delta handler 不应修改 messageID | 会破坏去重守卫 |
 
 ---
 
@@ -194,6 +239,4 @@ export default pluginModule
 - OpenCode 官方 TUI 插件示例: `opencode/.opencode/plugins/tui-smoke.tsx`
 - `@opentui/solid` 文档: https://github.com/anomalyco/opentui
 - TuiPluginApi 类型: `@opencode-ai/plugin/tui`
-- opencode-hud 参考实现: `github.com/Alaye-Dong/opencode-hud`
 - 项目设计文档: `docs/superpowers/specs/2026-04-28-opencode-bar-design.md`
-- 实施计划: `docs/superpowers/plans/2026-04-28-opencode-bar.md`
