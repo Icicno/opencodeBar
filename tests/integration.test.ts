@@ -4,11 +4,11 @@ import { createFreshMetrics, estimateTokens, formatBar, getDisplayOutputTokens }
 import type { RequestMetrics } from "../src/types"
 
 /**
- * 模拟完整事件流：
- * 1. 用户消息 → 初始化 metrics
- * 2. delta 到达 → 累加估算 token
- * 3. 助手消息 → 覆盖精确 token
- * 4. idle → 标记完成
+ * Simulate complete event flow:
+ * 1. User message → initialize metrics
+ * 2. Delta arrives → accumulate estimated tokens
+ * 3. Assistant message → overwrite with exact tokens
+ * 4. Idle → mark complete
  */
 function simulateEventFlow(): {
   metrics: RequestMetrics
@@ -21,7 +21,7 @@ function simulateEventFlow(): {
 
   let metrics = createFreshMetrics("ses_test", "msg_assist_1", "", "", now())
 
-  // 事件 1: delta 到达（多个）
+  // Event 1: delta arrives (multiple)
   advanceTime(500)
   metrics.firstTokenTime = now()
   metrics.estimatedOutputTokens += estimateTokens("Hello, how can I", 4)
@@ -31,7 +31,7 @@ function simulateEventFlow(): {
 
   advanceTime(300)
 
-  // 事件 2: 助手消息更新 → 精确 tokens
+  // Event 2: assistant message update → exact tokens
   metrics.exactInputTokens = 1500
   metrics.exactOutputTokens = 450
   metrics.exactReasoningTokens = 50
@@ -42,7 +42,7 @@ function simulateEventFlow(): {
 
   advanceTime(2000)
 
-  // 事件 3: idle
+  // Event 3: idle
   metrics.isStreaming = false
   metrics.isComplete = true
   metrics.completeTime = now()
@@ -50,8 +50,8 @@ function simulateEventFlow(): {
   return { metrics, now, advanceTime }
 }
 
-describe("完整事件流", () => {
-  test("模拟一次完整请求的事件序列", () => {
+describe("Complete event flow", () => {
+  test("simulates a complete request event sequence", () => {
     const { metrics } = simulateEventFlow()
 
     expect(metrics.sessionID).toBe("ses_test")
@@ -64,7 +64,7 @@ describe("完整事件流", () => {
     expect(metrics.exactCacheReadTokens).toBe(200)
   })
 
-  test("idle 后 formatBar 输出完整", () => {
+  test("formatBar output is complete after idle", () => {
     const { metrics, now } = simulateEventFlow()
 
     const result = formatBar(metrics, now())
@@ -83,20 +83,20 @@ describe("完整事件流", () => {
   })
 })
 
-describe("异常场景", () => {
-  test("firstTokenTime 为空时不崩溃", () => {
+describe("Edge cases", () => {
+  test("does not crash when firstTokenTime is null", () => {
     const m = createFreshMetrics("ses_err", "msg_err", "", "", 1000)
     const result = formatBar(m, 2000)
     expect(result).toContain("⏱ --")
   })
 
-  test("modelID 为空时显示 unknown", () => {
+  test("shows unknown when modelID is empty", () => {
     const m = createFreshMetrics("ses_err", "msg_err", "", "", 1000)
     const result = formatBar(m, 5000)
     expect(result).toContain("[unknown]")
   })
 
-  test("负 token 值被钳制为 0", () => {
+  test("negative token values are clamped to 0", () => {
     const m = createFreshMetrics("ses_err", "msg_err", "", "", 1000)
     m.exactInputTokens = -100
     m.exactOutputTokens = -50
@@ -109,7 +109,7 @@ describe("异常场景", () => {
     expect(result).toContain("○ 0")
   })
 
-  test("子 session 的事件被过滤", () => {
+  test("child session events are filtered", () => {
     const filter = (session: { id: string; parentID?: string | null }) => !session.parentID
 
     expect(filter({ id: "ses_main" })).toBe(true)
@@ -118,8 +118,8 @@ describe("异常场景", () => {
   })
 })
 
-describe("并发请求", () => {
-  test("新请求丢弃旧请求指标", () => {
+describe("Concurrent requests", () => {
+  test("new request discards old request metrics", () => {
     const m1 = createFreshMetrics("ses_1", "msg_1", "gpt-4o", "openai", 1000)
     m1.estimatedOutputTokens = 200
     m1.firstTokenTime = 1200

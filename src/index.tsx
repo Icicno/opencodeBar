@@ -74,7 +74,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     if (!shouldTrackSession(sessionID)) return
 
     if (status?.type === "busy") {
-      // 取消 hold timer（工具调用后重新请求模型时，不应被上一轮的 timer 清空）
+      // Cancel hold timer (new model request after tool call should not be cleared by previous timer)
       if (holdTimer) { clearTimeout(holdTimer); holdTimer = null }
       if (currentRequest && currentRequest.sessionID !== sessionID) {
         currentRequest = null
@@ -103,7 +103,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     }
   })
 
-  // ── message.part.delta（assistant 流式输出估算） ──
+  // ── message.part.delta (assistant streaming output estimation) ──
   api.event.on("message.part.delta", (event: Extract<Event, { type: "message.part.delta" }>) => {
     const sessionID = event.properties.sessionID
     const messageID = event.properties.messageID
@@ -130,7 +130,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     currentRequest.isStreaming = true
   })
 
-  // ── message.part.updated（收集用户文本用于输入 token 估算） ──
+  // ── message.part.updated (collect user text for input token estimation) ──
   api.event.on("message.part.updated", (event: Extract<Event, { type: "message.part.updated" }>) => {
     const sessionID = event.properties.sessionID
     const part = event.properties.part as PartExt
@@ -172,7 +172,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
           const reasoning = Math.max(0, tokens.reasoning ?? 0)
           const cacheRead = Math.max(0, tokens.cache?.read ?? 0)
           const cacheWrite = Math.max(0, tokens.cache?.write ?? 0)
-          // 只有至少一个非零值时才覆盖（避免消息刚创建时全零覆盖估算值）
+          // Only overwrite when at least one value is non-zero (avoid all-zero tokens from message creation overwriting estimation)
           if (input + output + reasoning + cacheRead + cacheWrite > 0) {
             currentRequest.exactInputTokens = input
             currentRequest.exactOutputTokens = output
@@ -227,7 +227,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     }
   })
 
-  // ── 插槽注册 ──
+  // ── Slot registration ──
   api.slots.register({
     order: 50,
     slots: {

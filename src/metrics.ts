@@ -2,9 +2,9 @@
 import type { BarConfig, RequestMetrics } from "./types"
 
 /**
- * 与 OpenCode 内部一致的 token 估算：
- * OpenCode 使用 CHARS_PER_TOKEN = 4
- * 参见 opencode/packages/opencode/src/util/token.ts
+ * Token estimation consistent with OpenCode internals:
+ * OpenCode uses CHARS_PER_TOKEN = 4
+ * See opencode/packages/opencode/src/util/token.ts
  */
 export function estimateTokens(text: string, ratio: number): number {
   if (!text) return 0
@@ -12,8 +12,8 @@ export function estimateTokens(text: string, ratio: number): number {
 }
 
 /**
- * 获取显示用的输出 token 数（output + reasoning）。
- * 优先使用精确值，回退估算值。
+ * Get display output token count (output + reasoning).
+ * Prefer exact value, fall back to estimation.
  */
 export function getDisplayOutputTokens(m: RequestMetrics): number {
   if (m.hasExactTokens) {
@@ -23,9 +23,9 @@ export function getDisplayOutputTokens(m: RequestMetrics): number {
 }
 
 /**
- * 获取显示用的输入 token 数（含缓存）。
- * 精确值 = input + cache.read + cache.write（实际发送给模型的总量）。
- * 回退估算值。
+ * Get display input token count (including cache).
+ * Exact value = input + cache.read + cache.write (total actually sent to model).
+ * Fall back to estimation.
  */
 export function getDisplayInputTokens(m: RequestMetrics): number {
   if (m.hasExactTokens) {
@@ -35,7 +35,7 @@ export function getDisplayInputTokens(m: RequestMetrics): number {
 }
 
 /**
- * 计算首 token 延迟（毫秒）
+ * Calculate time to first token (milliseconds)
  */
 export function getTtft(m: RequestMetrics): number | null {
   if (m.firstTokenTime === null) return null
@@ -43,8 +43,8 @@ export function getTtft(m: RequestMetrics): number | null {
 }
 
 /**
- * 计算 token 平均速度（tokens/second）。
- * 基于累计流式时间（当前时间 - 首 token 时间）。
+ * Calculate average token speed (tokens/second).
+ * Based on cumulative streaming time (now - firstTokenTime).
  */
 export function getTps(m: RequestMetrics, now: number): number {
   const baseTime = m.firstTokenTime ?? m.requestStartTime
@@ -55,7 +55,7 @@ export function getTps(m: RequestMetrics, now: number): number {
 }
 
 /**
- * 格式化 token 数量：小于 1000 显示原始，否则显示 X.XK
+ * Format token count: show raw below 1000, otherwise X.XK
  */
 export function formatTokens(n: number): string {
   if (n < 1000) return String(Math.round(n))
@@ -63,7 +63,7 @@ export function formatTokens(n: number): string {
 }
 
 /**
- * 格式化时长（通用）：
+ * Format duration (general):
  * - < 1000ms: "312ms"
  * - < 60000ms: "1.5s" / "15.0s"
  * - >= 60000ms: "2m5s"
@@ -77,7 +77,7 @@ export function formatDuration(ms: number): string {
 }
 
 /**
- * 格式化运行时间（始终以整数秒为单位，避免 UI 刷新时跳动）：
+ * Format elapsed time (always in whole seconds to avoid UI jitter):
  * - < 60000ms: "0s" / "15s"
  * - >= 60000ms: "2m5s"
  */
@@ -90,9 +90,9 @@ export function formatElapsed(ms: number): string {
 }
 
 /**
- * 格式化完整状态栏字符串。
- * 格式：⚡ 42.5 t/s  ⏱ TTFT 312ms  ↓ 1.2K in  ↑ 639 out  ○ cr 200  ▹ 15.0s  [model]
- * 通过 config.visible 控制各指标的显示/隐藏。
+ * Format the full status bar string.
+ * Format: ⚡ 42.5 t/s  ⏱ TTFT 312ms  ↓ 1.2K in  ↑ 639 out  ○ cr 200  ▹ 15.0s  [model]
+ * Control visibility of each metric via config.visible.
  */
 export function formatBar(m: RequestMetrics, now: number, config?: BarConfig): string {
   const tps = getTps(m, now)
@@ -123,7 +123,7 @@ export function formatBar(m: RequestMetrics, now: number, config?: BarConfig): s
 }
 
 /**
- * 创建初始 RequestMetrics。
+ * Create initial RequestMetrics.
  */
 export function createFreshMetrics(
   sessionID: string,

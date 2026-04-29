@@ -27,19 +27,7 @@
 
 ## 安装
 
-### 方式一：npm 安装（推荐，发布后可用）
-
-在 `.opencode/tui.json` 中添加：
-
-```jsonc
-{
-  "plugin": ["opencode-bar@latest"]
-}
-```
-
-> **注意**：是 `tui.json`，不是 `opencode.json`。TUI 插件必须在 `tui.json` 中注册。
-
-### 方式二：本地源码加载
+### 本地源码加载
 
 ```jsonc
 // .opencode/tui.json
@@ -48,10 +36,11 @@
   "plugin": ["file:///absolute/path/to/opencode-bar/src/index.tsx"]
 }
 ```
-
-Bun 运行时原生编译 TypeScript + JSX，无需预构建。
+> **注意**：是 `tui.json`，不是 `opencode.json`。TUI 插件必须在 `tui.json` 中注册。
 
 > **注意**：`file://` 协议在 macOS 上必须使用绝对路径。
+
+Bun 运行时原生编译 TypeScript + JSX，无需预构建。
 
 ## 配置
 

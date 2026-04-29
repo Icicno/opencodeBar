@@ -42,14 +42,14 @@ export function getConfig(): BarConfig {
         }
       }
     } catch {
-      // 静默回退到默认值
+      // Silently fall back to defaults
     }
   }
   cachedConfig = merged
   return merged
 }
 
-/** 重置缓存（用于测试） */
+/** Reset cache (for testing) */
 export function resetConfig(): void {
   cachedConfig = null
 }

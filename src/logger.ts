@@ -21,6 +21,6 @@ export function log(msg: string): void {
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
     appendFileSync(file, `[${new Date().toISOString()}] ${msg}\n`)
   } catch {
-    // 静默失败
+    // Silently fail
   }
 }

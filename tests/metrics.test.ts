@@ -15,25 +15,25 @@ import {
 import type { RequestMetrics } from "../src/types"
 
 describe("estimateTokens", () => {
-  test("空字符串返回 0", () => {
+  test("empty string returns 0", () => {
     expect(estimateTokens("", 4)).toBe(0)
   })
 
-  test("英文文本按 ratio 估算", () => {
+  test("English text estimated by ratio", () => {
     expect(estimateTokens("Hello World!", 4)).toBe(3)
   })
 
-  test("中文文本按 ratio 估算", () => {
+  test("Chinese text estimated by ratio", () => {
     expect(estimateTokens("你好世界", 4)).toBe(1)
   })
 
-  test("ratio 为 3 时更保守", () => {
+  test("ratio 3 is more conservative", () => {
     expect(estimateTokens("Hello World!", 3)).toBe(4)
   })
 })
 
 describe("getDisplayOutputTokens", () => {
-  test("有精确值时返回精确值", () => {
+  test("returns exact value when available", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     m.exactOutputTokens = 500
     m.exactReasoningTokens = 100
@@ -42,7 +42,7 @@ describe("getDisplayOutputTokens", () => {
     expect(getDisplayOutputTokens(m)).toBe(600)
   })
 
-  test("无精确值时回退估算值", () => {
+  test("falls back to estimation when no exact value", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     m.estimatedOutputTokens = 350
     expect(getDisplayOutputTokens(m)).toBe(350)
@@ -50,34 +50,34 @@ describe("getDisplayOutputTokens", () => {
 })
 
 describe("getDisplayInputTokens", () => {
-  test("有精确值时返回精确输入 token", () => {
+  test("returns exact input tokens when available", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     m.exactInputTokens = 1200
     m.hasExactTokens = true
     expect(getDisplayInputTokens(m)).toBe(1200)
   })
 
-  test("无精确值时返回 0", () => {
+  test("returns 0 when no exact value", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     expect(getDisplayInputTokens(m)).toBe(0)
   })
 })
 
 describe("getTtft", () => {
-  test("firstTokenTime 存在时返回差值", () => {
+  test("returns difference when firstTokenTime exists", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     m.firstTokenTime = 1500
     expect(getTtft(m)).toBe(500)
   })
 
-  test("firstTokenTime 不存在时返回 null", () => {
+  test("returns null when firstTokenTime is missing", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     expect(getTtft(m)).toBeNull()
   })
 })
 
 describe("getTps", () => {
-  test("计算平均 token 速度", () => {
+  test("calculates average token speed", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     m.firstTokenTime = 1500
     m.exactOutputTokens = 450
@@ -86,14 +86,14 @@ describe("getTps", () => {
     expect(getTps(m, 11500)).toBe(50)
   })
 
-  test("流式中使用估算值", () => {
+  test("uses estimation during streaming", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     m.firstTokenTime = 1500
     m.estimatedOutputTokens = 300
     expect(getTps(m, 4500)).toBe(100)
   })
 
-  test("elapsed 为 0 时返回 0", () => {
+  test("returns 0 when elapsed is 0", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     m.firstTokenTime = 1000
     m.estimatedOutputTokens = 100
@@ -102,27 +102,27 @@ describe("getTps", () => {
 })
 
 describe("formatTokens", () => {
-  test("小于 1000 不缩放", () => expect(formatTokens(999)).toBe("999"))
-  test("大于等于 1000 显示 K", () => expect(formatTokens(1200)).toBe("1.2K"))
-  test("大于等于 10000 显示 K", () => expect(formatTokens(42500)).toBe("42.5K"))
+  test("below 1000 no scaling", () => expect(formatTokens(999)).toBe("999"))
+  test("1000+ shows K", () => expect(formatTokens(1200)).toBe("1.2K"))
+  test("10000+ shows K", () => expect(formatTokens(42500)).toBe("42.5K"))
 })
 
 describe("formatDuration", () => {
-  test("小于 1000ms 显示毫秒", () => expect(formatDuration(312)).toBe("312ms"))
-  test("大于等于 1000ms 显示秒", () => expect(formatDuration(1500)).toBe("1.5s"))
-  test("大于等于 10000ms 显示秒", () => expect(formatDuration(15000)).toBe("15.0s"))
-  test("大于等于 60000ms 显示分:秒", () => expect(formatDuration(125000)).toBe("2m5s"))
+  test("below 1000ms shows milliseconds", () => expect(formatDuration(312)).toBe("312ms"))
+  test("1000ms+ shows seconds", () => expect(formatDuration(1500)).toBe("1.5s"))
+  test("10000ms+ shows seconds", () => expect(formatDuration(15000)).toBe("15.0s"))
+  test("60000ms+ shows minutes:seconds", () => expect(formatDuration(125000)).toBe("2m5s"))
 })
 
 describe("formatElapsed", () => {
-  test("300ms 显示 0s", () => expect(formatElapsed(300)).toBe("0s"))
-  test("1500ms 显示 1s", () => expect(formatElapsed(1500)).toBe("1s"))
-  test("15000ms 显示 15s", () => expect(formatElapsed(15000)).toBe("15s"))
-  test("125000ms 显示 2m5s", () => expect(formatElapsed(125000)).toBe("2m5s"))
+  test("300ms shows 0s", () => expect(formatElapsed(300)).toBe("0s"))
+  test("1500ms shows 1s", () => expect(formatElapsed(1500)).toBe("1s"))
+  test("15000ms shows 15s", () => expect(formatElapsed(15000)).toBe("15s"))
+  test("125000ms shows 2m5s", () => expect(formatElapsed(125000)).toBe("2m5s"))
 })
 
 describe("formatBar", () => {
-  test("完整格式输出", () => {
+  test("full format output", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     m.firstTokenTime = 1312
     m.exactInputTokens = 1200
@@ -146,19 +146,19 @@ describe("formatBar", () => {
     expect(result).toContain("[anthropic/claude-sonnet-4]")
   })
 
-  test("无首 token 时 TTFT 显示 --", () => {
+  test("TTFT shows -- when no first token", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     const result = formatBar(m, 2000)
     expect(result).toContain("⏱ --")
   })
 
-  test("输入 token 为 0 时仍然显示输入行", () => {
+  test("still shows input line when input tokens is 0", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     const result = formatBar(m, 2000)
     expect(result).toContain("↓ 0 in")
   })
 
-  test("visible 配置可隐藏指标", () => {
+  test("visible config can hide metrics", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     m.firstTokenTime = 1100
     m.estimatedOutputTokens = 100
@@ -178,7 +178,7 @@ describe("formatBar", () => {
 })
 
 describe("createFreshMetrics", () => {
-  test("初始化默认值", () => {
+  test("initializes default values", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "gpt-4o", "openai", 1000)
     expect(m.sessionID).toBe("ses_1")
     expect(m.messageID).toBe("msg_1")

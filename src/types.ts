@@ -6,25 +6,25 @@ export interface RequestMetrics {
   modelID: string
   providerID: string
 
-  // 时间
+  // Timing
   requestStartTime: number              // performance.now()
-  firstTokenTime: number | null         // 首个 text delta 到达时标
-  lastDeltaTime: number | null          // 最近一次 delta 到达
-  completeTime: number | null           // idle 时标
+  firstTokenTime: number | null         // Timestamp when first text delta arrives
+  lastDeltaTime: number | null          // Last delta arrival time
+  completeTime: number | null           // Idle timestamp
 
-  // Token 计数
-  estimatedInputTokens: number          // 基于 user 消息内容长度 / ratio 估算
-  estimatedOutputTokens: number         // 基于 delta.length / ratio 累加
-  exactInputTokens: number              // 从 AssistantMessage.tokens 获取
+  // Token counts
+  estimatedInputTokens: number          // Estimated from user message content length / ratio
+  estimatedOutputTokens: number         // Accumulated from delta.length / ratio
+  exactInputTokens: number              // From AssistantMessage.tokens
   exactOutputTokens: number
   exactCacheReadTokens: number
   exactCacheWriteTokens: number
   exactReasoningTokens: number
-  hasExactTokens: boolean               // 是否已收到精确值
+  hasExactTokens: boolean               // Whether exact values have been received
 
-  // 状态
-  isStreaming: boolean                  // 是否仍在流式输出中
-  isComplete: boolean                   // 请求是否已完成（idle）
+  // State
+  isStreaming: boolean                  // Whether still streaming
+  isComplete: boolean                   // Whether request is complete (idle)
 }
 
 export interface BarConfig {
