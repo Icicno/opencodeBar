@@ -136,12 +136,12 @@ describe("formatBar", () => {
     const result = formatBar(m, 16000)
     expect(result).toContain("⚡")
     expect(result).toContain("t/s")
-    expect(result).toContain("⏱ TTFT")
+    expect(result).toContain("⏱")
+    expect(result).not.toContain("TTFT")
     expect(result).toContain("↓ 1.4K in")
     expect(result).toContain("↑")
     expect(result).toContain("out")
-    expect(result).toContain("○ cr")
-    expect(result).toContain("○ cr 200")
+    expect(result).toContain("○ 200")
     expect(result).toContain("▹")
     expect(result).toContain("[anthropic/claude-sonnet-4]")
   })
@@ -149,7 +149,7 @@ describe("formatBar", () => {
   test("无首 token 时 TTFT 显示 --", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     const result = formatBar(m, 2000)
-    expect(result).toContain("⏱ TTFT --")
+    expect(result).toContain("⏱ --")
   })
 
   test("输入 token 为 0 时仍然显示输入行", () => {
@@ -179,7 +179,7 @@ describe("formatBar", () => {
   test("无首 token 时 TTFT 显示 --", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     const result = formatBar(m, 2000)
-    expect(result).toContain("⏱ TTFT --")
+    expect(result).toContain("⏱ --")
   })
 
   test("输入 token 为 0 时仍然显示输入行", () => {

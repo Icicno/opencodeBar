@@ -105,10 +105,10 @@ export function formatBar(m: RequestMetrics, now: number, config?: BarConfig): s
   const parts: string[] = []
 
   if (!vis || vis.speed)   parts.push(`⚡ ${tps.toFixed(1)} t/s`)
-  if (!vis || vis.ttft)    parts.push(`⏱ TTFT ${ttft !== null ? formatDuration(ttft) : "--"}`)
+  if (!vis || vis.ttft)    parts.push(`⏱ ${ttft !== null ? formatDuration(ttft) : "--"}`)
   if (!vis || vis.input)   parts.push(`↓ ${formatTokens(inputTokens)} in`)
   if (!vis || vis.output)  parts.push(`↑ ${formatTokens(outputTokens)} out`)
-  if (!vis || vis.cache)   parts.push(`○ cr ${formatTokens(cacheRead)}`)
+  if (!vis || vis.cache)   parts.push(`○ ${formatTokens(cacheRead)}`)
   if (!vis || vis.elapsed) parts.push(`▹ ${formatElapsed(elapsedMs)}`)
 
   if (!vis || vis.model) {
