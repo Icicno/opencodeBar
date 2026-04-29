@@ -178,7 +178,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   // 插槽注册
   // ================================================================
   api.slots.register({
-    order: 100,
+    order: 50,
     slots: {
       home_footer(_ctx: TuiSlotContext, _props: {}) {
         return (
