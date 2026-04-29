@@ -33,7 +33,7 @@ export interface BarConfig {
 }
 
 export const DEFAULT_CONFIG: BarConfig = {
-  refreshIntervalMs: 1000,
+  refreshIntervalMs: 200,
   holdDurationMs: 5000,
   estimationRatio: 4.0,
 }

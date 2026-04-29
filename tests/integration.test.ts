@@ -68,12 +68,10 @@ describe("完整事件流", () => {
     const { metrics, now } = simulateEventFlow()
 
     const result = formatBar(metrics, now())
-    expect(result).toContain("⚡")
-    expect(result).toContain("TTFT")
-    expect(result).toContain("📥")
-    expect(result).toContain("📤")
-    expect(result).toContain("💾")
-    expect(result).toContain("⏳")
+    expect(result).toContain("▸")
+    expect(result).toContain("⏱")
+    expect(result).toContain("↑")
+    expect(result).toContain("▹")
     expect(result).toContain("claude-sonnet-4")
     expect(result).not.toContain("undefined")
     expect(result).not.toContain("NaN")
@@ -84,13 +82,13 @@ describe("异常场景", () => {
   test("firstTokenTime 为空时不崩溃", () => {
     const m = createFreshMetrics("ses_err", "msg_err", "", "", 1000)
     const result = formatBar(m, 2000)
-    expect(result).toContain("TTFT --")
+    expect(result).toContain("⏱--")
   })
 
   test("modelID 为空时显示 unknown", () => {
     const m = createFreshMetrics("ses_err", "msg_err", "", "", 1000)
     const result = formatBar(m, 5000)
-    expect(result).toContain("[unknown]")
+    expect(result).toContain("unknown")
   })
 
   test("负 token 值被钳制为 0", () => {
@@ -101,9 +99,9 @@ describe("异常场景", () => {
     m.hasExactTokens = true
     expect(getDisplayOutputTokens(m)).toBe(0)
     const result = formatBar(m, 5000)
-    expect(result).toContain("📥 0 in")
-    expect(result).toContain("📤 0 out")
-    expect(result).toContain("💾 cr 0")
+    expect(result).not.toContain("↓")
+    expect(result).toContain("↑0")
+    expect(result).not.toContain("○")
   })
 
   test("子 session 的事件被过滤", () => {

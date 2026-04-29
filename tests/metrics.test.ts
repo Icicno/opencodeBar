@@ -126,28 +126,27 @@ describe("formatBar", () => {
     m.providerID = "anthropic"
 
     const result = formatBar(m, 16000)
-    expect(result).toContain("⚡")
-    expect(result).toContain("t/s")
-    expect(result).toContain("TTFT")
-    expect(result).toContain("📥")
-    expect(result).toContain("1.2K")
-    expect(result).toContain("📤")
-    expect(result).toContain("💾")
+    expect(result).toContain("▸")
+    expect(result).toContain("/s")
+    expect(result).toContain("⏱")
+    expect(result).toContain("↓1.2K")
+    expect(result).toContain("↑")
+    expect(result).toContain("○")
     expect(result).toContain("200")
-    expect(result).toContain("⏳")
+    expect(result).toContain("▹")
     expect(result).toContain("claude-sonnet-4")
   })
 
   test("无首 token 时 TTFT 显示 --", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     const result = formatBar(m, 2000)
-    expect(result).toContain("TTFT --")
+    expect(result).toContain("⏱--")
   })
 
-  test("输入 token 为 0 时显示 0", () => {
+  test("输入 token 为 0 时不显示输入行", () => {
     const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
     const result = formatBar(m, 2000)
-    expect(result).toContain("📥 0 in")
+    expect(result).not.toContain("↓")
   })
 })
 

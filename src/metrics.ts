@@ -77,7 +77,9 @@ export function formatDuration(ms: number): string {
 
 /**
  * 格式化完整状态栏字符串。
- * 格式：⚡ 42.5 t/s  ⏱ TTFT 312ms  📥 1.2K in  📤 639 out  💾 cr 200  ⏳ 15.0s  [claude-sonnet-4]
+ * 使用终端友好的 Unicode 符号，避免 emoji 宽度不一致：
+ *   ▸ speed   ⏱ ttft   ↓ input   ↑ output   ○ cache   ▹ elapsed   model
+ * 示例：▸42.5/s  ⏱312ms  ↓1.2K  ↑639  ○200  ▹15.0s  claude-sonnet-4
  */
 export function formatBar(m: RequestMetrics, now: number): string {
   const tps = getTps(m, now)
@@ -89,17 +91,17 @@ export function formatBar(m: RequestMetrics, now: number): string {
 
   const parts: string[] = []
 
-  parts.push(`⚡ ${tps.toFixed(1)} t/s`)
-  parts.push(`⏱ TTFT ${ttft !== null ? formatDuration(ttft) : "--"}`)
-  parts.push(`📥 ${formatTokens(inputTokens)} in`)
-  parts.push(`📤 ${formatTokens(outputTokens)} out`)
-  parts.push(`💾 cr ${cacheRead}`)
-  parts.push(`⏳ ${formatDuration(elapsedMs)}`)
+  parts.push(`▸${tps.toFixed(1)}/s`)
+  parts.push(`⏱${ttft !== null ? formatDuration(ttft) : "--"}`)
+  if (inputTokens > 0) parts.push(`↓${formatTokens(inputTokens)}`)
+  parts.push(`↑${formatTokens(outputTokens)}`)
+  if (cacheRead > 0) parts.push(`○${formatTokens(cacheRead)}`)
+  parts.push(`▹${formatDuration(elapsedMs)}`)
 
   const modelLabel = m.providerID && m.modelID
     ? `${m.providerID}/${m.modelID}`
     : m.modelID || "unknown"
-  parts.push(`[${modelLabel}]`)
+  parts.push(modelLabel)
 
   return parts.join("  ")
 }

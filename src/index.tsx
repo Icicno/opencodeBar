@@ -21,6 +21,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   // ================================================================
   let currentRequest: RequestMetrics | null = null
   const sessionParents = new Map<string, string | null | undefined>()
+  const sessionModels = new Map<string, { modelID: string; providerID: string }>()
 
   // ================================================================
   // 会话过滤
@@ -89,6 +90,11 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
 
     if (!currentRequest || currentRequest.sessionID !== sessionID) {
       currentRequest = createFreshMetrics(sessionID, messageID, "", "", performance.now())
+      const cached = sessionModels.get(sessionID)
+      if (cached) {
+        currentRequest.modelID = cached.modelID
+        currentRequest.providerID = cached.providerID
+      }
     }
 
     if (currentRequest.messageID !== messageID) {
@@ -112,6 +118,18 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
 
     const role: string = (info as any)?.role ?? ""
 
+    // 缓存 modelID/providerID（assistant 消息可能先于 user 消息到达）
+    if (role === "assistant") {
+      const mid = (info as any).modelID
+      const pid = (info as any).providerID
+      if (mid || pid) {
+        sessionModels.set(sessionID, {
+          modelID: mid || sessionModels.get(sessionID)?.modelID || "",
+          providerID: pid || sessionModels.get(sessionID)?.providerID || "",
+        })
+      }
+    }
+
     if (role === "assistant" && currentRequest && currentRequest.sessionID === sessionID) {
       const tokens = (info as any).tokens
       if (tokens) {
@@ -122,19 +140,30 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
         currentRequest.exactCacheWriteTokens = Math.max(0, tokens.cache?.write ?? 0)
         currentRequest.hasExactTokens = true
       }
-      if ((info as any).modelID) currentRequest.modelID = (info as any).modelID
-      if ((info as any).providerID) currentRequest.providerID = (info as any).providerID
+      // 应用缓存的 model 信息
+      const cached = sessionModels.get(sessionID)
+      if (cached) {
+        currentRequest.modelID = cached.modelID
+        currentRequest.providerID = cached.providerID
+      }
     }
 
     if (role === "user") {
       if (!shouldTrackSession(sessionID)) return
       currentRequest = createFreshMetrics(sessionID, (info as any).id ?? "", "", "", performance.now())
+      // 立即应用缓存的 model 信息（如果 assistant 消息先到）
+      const cached = sessionModels.get(sessionID)
+      if (cached) {
+        currentRequest.modelID = cached.modelID
+        currentRequest.providerID = cached.providerID
+      }
     }
   })
 
   api.event.on("session.deleted", (event: Extract<Event, { type: "session.deleted" }>) => {
     const sessionID = event.properties.sessionID
     sessionParents.delete(sessionID)
+    sessionModels.delete(sessionID)
     if (currentRequest?.sessionID === sessionID) {
       currentRequest = null
     }
@@ -163,6 +192,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   api.lifecycle.onDispose(() => {
     currentRequest = null
     sessionParents.clear()
+    sessionModels.clear()
   })
 
   log("opencode-bar plugin initialized")
