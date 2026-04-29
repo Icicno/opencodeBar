@@ -137,7 +137,7 @@ describe("formatBar", () => {
     expect(result).toContain("⚡")
     expect(result).toContain("t/s")
     expect(result).toContain("⏱ TTFT")
-    expect(result).toContain("↓ 1.2K in")
+    expect(result).toContain("↓ 1.4K in")
     expect(result).toContain("↑")
     expect(result).toContain("out")
     expect(result).toContain("○ cr")

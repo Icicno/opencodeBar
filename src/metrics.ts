@@ -23,12 +23,13 @@ export function getDisplayOutputTokens(m: RequestMetrics): number {
 }
 
 /**
- * 获取显示用的输入 token 数。
- * 优先使用精确值，回退估算值（与 output 逻辑一致）。
+ * 获取显示用的输入 token 数（含缓存）。
+ * 精确值 = input + cache.read + cache.write（实际发送给模型的总量）。
+ * 回退估算值。
  */
 export function getDisplayInputTokens(m: RequestMetrics): number {
   if (m.hasExactTokens) {
-    return Math.max(0, m.exactInputTokens)
+    return Math.max(0, m.exactInputTokens + m.exactCacheReadTokens + m.exactCacheWriteTokens)
   }
   return Math.max(0, m.estimatedInputTokens)
 }

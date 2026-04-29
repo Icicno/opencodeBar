@@ -22,6 +22,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   let currentRequest: RequestMetrics | null = null
   const sessionParents = new Map<string, string | null | undefined>()
   const sessionModels = new Map<string, { modelID: string; providerID: string }>()
+  const userMessageIds = new Set<string>()
 
   // ================================================================
   // 会话过滤
@@ -112,6 +113,20 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     currentRequest.isStreaming = true
   })
 
+  // 收集用户消息的文本 part，用于输入 token 估算
+  api.event.on("message.part.updated", (event: Extract<Event, { type: "message.part.updated" }>) => {
+    const sessionID = event.properties.sessionID
+    const part = (event.properties as any).part
+    if (!part || part.type !== "text" || !part.messageID || !part.text) return
+    if (!shouldTrackSession(sessionID)) return
+    if (!userMessageIds.has(part.messageID)) return
+
+    // 用户文本 part → 估算输入 tokens
+    if (currentRequest && currentRequest.sessionID === sessionID) {
+      currentRequest.estimatedInputTokens = estimateTokens(part.text, config.estimationRatio)
+    }
+  })
+
   api.event.on("message.updated", (event: Extract<Event, { type: "message.updated" }>) => {
     const sessionID = event.properties.sessionID
     const info = event.properties.info
@@ -152,12 +167,10 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
 
     if (role === "user") {
       if (!shouldTrackSession(sessionID)) return
-      currentRequest = createFreshMetrics(sessionID, (info as any).id ?? "", "", "", performance.now())
-      // 估算输入 tokens（基于用户消息文本长度 / ratio）
-      const userText = (info as any).content ?? (info as any).text ?? ""
-      if (typeof userText === "string" && userText.length > 0) {
-        currentRequest.estimatedInputTokens = estimateTokens(userText, config.estimationRatio)
-      }
+      const userMsgID = (info as any).id ?? ""
+      currentRequest = createFreshMetrics(sessionID, userMsgID, "", "", performance.now())
+      // 记录用户消息 ID，用于 message.part.updated 中识别用户文本
+      if (userMsgID) userMessageIds.add(userMsgID)
       // 立即应用缓存的 model 信息（如果 assistant 消息先到）
       const cached = sessionModels.get(sessionID)
       if (cached) {
