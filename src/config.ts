@@ -25,7 +25,7 @@ export function getConfig(): BarConfig {
       if (typeof parsed.refreshIntervalMs === "number" && parsed.refreshIntervalMs >= 100) {
         merged.refreshIntervalMs = parsed.refreshIntervalMs
       }
-      if (typeof parsed.holdDurationMs === "number" && parsed.holdDurationMs >= 1000) {
+      if (typeof parsed.holdDurationMs === "number" && (parsed.holdDurationMs === 0 || parsed.holdDurationMs >= 1000)) {
         merged.holdDurationMs = parsed.holdDurationMs
       }
       if (typeof parsed.estimationRatio === "number" && parsed.estimationRatio > 0) {
