@@ -31,7 +31,7 @@
 
 ### 本地源码加载
 
-Bun 运行时原生编译 TypeScript + JSX，**无需 `bun run build`**，直接加载源码 `.tsx` 文件即可。
+Bun 运行时原生编译 TypeScript + JSX，直接加载源码 `.tsx` 文件即可。
 
 **Step 1：拉取代码并安装依赖**
 
@@ -57,7 +57,7 @@ bun install
 > **关键注意事项**：
 > - 是 **`tui.json`**，不是 `opencode.json`。TUI 插件必须在 `tui.json` 中注册
 > - `file://` 协议在 macOS 上**必须使用绝对路径**，如 `file:///Users/xxx/opencode-bar/src/index.tsx`
-> - 路径指向 `src/index.tsx`（源码），而非 `dist/index.js`（预构建产物）
+> - 路径指向 `src/index.tsx`（源码）
 
 **Step 3：重启 OpenCode 即生效**
 
@@ -199,7 +199,7 @@ session.status(idle)
 - **UI**：@opentui/solid（SolidJS for CLI）
 - **插件接口**：@opencode-ai/plugin/tui（v1 模块格式）
 - **构建**：tsup（类型检查 + DTS）
-- **测试**：bun test（38 个用例）
+- **测试**：bun test（36 个用例）
 
 ## 项目结构
 
