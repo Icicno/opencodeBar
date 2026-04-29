@@ -1,21 +1,28 @@
-// src/index.ts — 最小化诊断插件（无 JSX）
+// src/index.ts — 文件探针诊断
 import type { TuiPlugin, TuiPluginMeta } from "@opencode-ai/plugin/tui"
-import type { Event } from "@opencode-ai/sdk/v2"
+import { writeFileSync, appendFileSync } from "node:fs"
+
+function probe(name: string, msg: string) {
+  try { writeFileSync(`/tmp/opencode-bar-${name}.log`, new Date().toISOString() + " " + msg + "\n") } catch (_) {}
+}
 
 const plugin: TuiPlugin = async (api, _options, _meta) => {
-  // 最优先：立即弹 toast 验证插件函数是否被执行
-  api.ui.toast({ message: "bar: init OK", variant: "info", duration: 5000 })
+  probe("exec", "plugin function executed")
 
-  // 监听 busy 事件验证事件系统
-  api.event.on("session.status", (event: Extract<Event, { type: "session.status" }>) => {
-    const status = event.properties.status
-    if (status?.type === "busy") {
-      api.ui.toast({ message: "bar: session busy", variant: "info", duration: 2000 })
-    }
-    if (status?.type === "idle") {
-      api.ui.toast({ message: "bar: session idle", variant: "success", duration: 2000 })
-    }
-  })
+  // 检查 api 结构
+  let keys = ""
+  try { keys = Object.keys(api).join(", ") } catch (_) {}
+  probe("apikeys", "api keys: " + (keys || "(error)"))
+
+  // 检查 api.ui
+  const hasUi = !!(api as any).ui
+  const hasToast = !!(api as any).ui?.toast
+  probe("apiui", `hasUi=${hasUi} hasToast=${hasToast}`)
+
+  if ((api as any).ui?.toast) {
+    ;(api as any).ui.toast({ message: "bar OK", variant: "info", duration: 3000 })
+    probe("toast", "called OK")
+  }
 }
 
 const pluginModule: { id: string; tui: TuiPlugin } = {
