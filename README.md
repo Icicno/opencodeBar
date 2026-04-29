@@ -90,7 +90,7 @@ Bun 运行时原生编译 TypeScript + JSX，无需预构建。
 | `visible.ttft` | `true` | 显示/隐藏首 token 延迟 `⏱` |
 | `visible.input` | `true` | 显示/隐藏输入 tokens `↓ in` |
 | `visible.output` | `true` | 显示/隐藏输出 tokens `↑ out` |
-| `visible.cache` | `true` | 显示/隐藏缓存命中 `○` |
+| `visible.cache` | `true` | 显示/隐藏输入缓存命中 `○` |
 | `visible.elapsed` | `true` | 显示/隐藏运行时间 `▹` |
 | `visible.model` | `true` | 显示/隐藏模型标识 `[model]` |
 

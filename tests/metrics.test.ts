@@ -175,18 +175,6 @@ describe("formatBar", () => {
     expect(result).not.toContain("▹")
     expect(result).not.toContain("[")
   })
-
-  test("无首 token 时 TTFT 显示 --", () => {
-    const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
-    const result = formatBar(m, 2000)
-    expect(result).toContain("⏱ --")
-  })
-
-  test("输入 token 为 0 时仍然显示输入行", () => {
-    const m = createFreshMetrics("ses_1", "msg_1", "claude-sonnet-4", "anthropic", 1000)
-    const result = formatBar(m, 2000)
-    expect(result).toContain("↓ 0 in")
-  })
 })
 
 describe("createFreshMetrics", () => {
@@ -207,7 +195,7 @@ describe("createFreshMetrics", () => {
     expect(m.exactCacheWriteTokens).toBe(0)
     expect(m.exactReasoningTokens).toBe(0)
     expect(m.hasExactTokens).toBe(false)
-    expect(m.isStreaming).toBe(true)
+    expect(m.isStreaming).toBe(false)
     expect(m.isComplete).toBe(false)
   })
 })

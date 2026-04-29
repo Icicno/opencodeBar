@@ -14,7 +14,7 @@ function getLogFile(): string {
 
 export function log(msg: string): void {
   const config = getConfig()
-  if (!(config as any).enableLogging) return
+  if (!config.enableLogging) return
   try {
     const file = getLogFile()
     const dir = dirname(file)

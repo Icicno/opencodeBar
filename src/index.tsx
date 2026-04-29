@@ -8,6 +8,31 @@ import { createFreshMetrics, estimateTokens } from "./metrics"
 import { log } from "./logger"
 import { BarFooter } from "./components/BarFooter"
 
+interface SessionInfoExt {
+  id?: string
+  parentID?: string | null
+}
+interface AssistantMessageExt {
+  role?: string
+  modelID?: string
+  providerID?: string
+  tokens?: {
+    input?: number
+    output?: number
+    reasoning?: number
+    cache?: { read?: number; write?: number }
+  }
+}
+interface UserMessageExt {
+  id?: string
+  role?: string
+}
+interface PartExt {
+  type?: string
+  messageID?: string
+  text?: string
+}
+
 const plugin: TuiPlugin = async (api, _options, _meta) => {
   const config = getConfig()
 
@@ -15,7 +40,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   let holdTimer: ReturnType<typeof setTimeout> | null = null
   const sessionParents = new Map<string, string | null | undefined>()
   const sessionModels = new Map<string, { modelID: string; providerID: string }>()
-  const userMessageIds = new Set<string>()
+  const userMessageIds = new Map<string, Set<string>>()
 
   const defaultFilter = (session: { parentID?: string | null }) => !session.parentID
 
@@ -29,7 +54,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   api.event.on("session.created", (event: Extract<Event, { type: "session.created" }>) => {
     const info = event.properties.info
     if (info?.id) {
-      sessionParents.set(info.id, (info as any).parentID ?? null)
+      sessionParents.set(info.id, (info as SessionInfoExt).parentID ?? null)
     }
   })
 
@@ -37,7 +62,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   api.event.on("session.updated", (event: Extract<Event, { type: "session.updated" }>) => {
     const info = event.properties.info
     if (info?.id) {
-      sessionParents.set(info.id, (info as any).parentID ?? null)
+      sessionParents.set(info.id, (info as SessionInfoExt).parentID ?? null)
     }
   })
 
@@ -108,10 +133,11 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   // ── message.part.updated（收集用户文本用于输入 token 估算） ──
   api.event.on("message.part.updated", (event: Extract<Event, { type: "message.part.updated" }>) => {
     const sessionID = event.properties.sessionID
-    const part = (event.properties as any).part
+    const part = event.properties.part as PartExt
     if (!part || part.type !== "text" || !part.messageID || !part.text) return
     if (!shouldTrackSession(sessionID)) return
-    if (!userMessageIds.has(part.messageID)) return
+    const msgIds = userMessageIds.get(sessionID)
+    if (!msgIds || !msgIds.has(part.messageID)) return
 
     if (currentRequest && currentRequest.sessionID === sessionID) {
       currentRequest.estimatedInputTokens = estimateTokens(part.text, config.estimationRatio)
@@ -125,20 +151,21 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     const info = event.properties.info
     if (!shouldTrackSession(sessionID)) return
 
-    const role: string = (info as any)?.role ?? ""
+    const role: string = (info as AssistantMessageExt)?.role ?? ""
 
     if (role === "assistant") {
-      const mid = (info as any).modelID
-      const pid = (info as any).providerID
+      const mid = (info as AssistantMessageExt).modelID
+      const pid = (info as AssistantMessageExt).providerID
       if (mid || pid) {
+        const existing = sessionModels.get(sessionID)
         sessionModels.set(sessionID, {
-          modelID: mid || sessionModels.get(sessionID)?.modelID || "",
-          providerID: pid || sessionModels.get(sessionID)?.providerID || "",
+          modelID: mid || existing?.modelID || "",
+          providerID: pid || existing?.providerID || "",
         })
       }
 
       if (currentRequest && currentRequest.sessionID === sessionID) {
-        const tokens = (info as any).tokens
+        const tokens = (info as AssistantMessageExt).tokens
         if (tokens) {
           const input = Math.max(0, tokens.input ?? 0)
           const output = Math.max(0, tokens.output ?? 0)
@@ -167,12 +194,19 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     }
 
     if (role === "user") {
-      const userMsgID = (info as any).id ?? ""
+      const userMsgID = (info as UserMessageExt).id ?? ""
       if (currentRequest && currentRequest.sessionID === sessionID && currentRequest.messageID === userMsgID) {
         return
       }
       currentRequest = createFreshMetrics(sessionID, userMsgID, "", "", performance.now())
-      if (userMsgID) userMessageIds.add(userMsgID)
+      if (userMsgID) {
+        let msgIds = userMessageIds.get(sessionID)
+        if (!msgIds) {
+          msgIds = new Set()
+          userMessageIds.set(sessionID, msgIds)
+        }
+        msgIds.add(userMsgID)
+      }
       log(`user msg: id=${userMsgID}`)
       const cached = sessionModels.get(sessionID)
       if (cached) {
@@ -187,6 +221,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     const sessionID = event.properties.sessionID
     sessionParents.delete(sessionID)
     sessionModels.delete(sessionID)
+    userMessageIds.delete(sessionID)
     if (currentRequest?.sessionID === sessionID) {
       currentRequest = null
     }
@@ -211,8 +246,10 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
 
   api.lifecycle.onDispose(() => {
     currentRequest = null
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null }
     sessionParents.clear()
     sessionModels.clear()
+    userMessageIds.clear()
   })
 
   log("opencode-bar initialized")

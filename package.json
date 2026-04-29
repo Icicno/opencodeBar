@@ -27,12 +27,10 @@
   "devDependencies": {
     "@types/bun": "latest",
     "tsup": "^8.0.0",
-    "tsx": "^4.21.0",
     "typescript": "^5.0.0"
   },
   "dependencies": {
     "@opentui/solid": "^0.2.0",
-    "@opentui/core": "^0.2.0",
     "solid-js": "^1.9.12"
   },
   "peerDependencies": {

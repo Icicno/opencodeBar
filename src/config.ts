@@ -31,8 +31,15 @@ export function getConfig(): BarConfig {
       if (typeof parsed.estimationRatio === "number" && parsed.estimationRatio > 0) {
         merged.estimationRatio = parsed.estimationRatio
       }
+      if (typeof parsed.enableLogging === "boolean") {
+        merged.enableLogging = parsed.enableLogging
+      }
       if (parsed.visible && typeof parsed.visible === "object") {
-        merged.visible = { ...merged.visible, ...parsed.visible }
+        for (const key of Object.keys(merged.visible)) {
+          if (typeof (parsed.visible as Record<string, unknown>)[key] === "boolean") {
+            (merged.visible as Record<string, unknown>)[key] = (parsed.visible as Record<string, unknown>)[key]
+          }
+        }
       }
     } catch {
       // 静默回退到默认值

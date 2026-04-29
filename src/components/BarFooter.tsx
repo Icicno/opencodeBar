@@ -20,7 +20,9 @@ export function BarFooter(props: BarFooterProps) {
     if (metrics && metrics.isStreaming) {
       setDisplay(formatBar(metrics, performance.now(), props.barConfig))
     } else if (metrics && metrics.isComplete) {
-      setDisplay(formatBar(metrics, metrics.completeTime!, props.barConfig))
+      if (!display()) {
+        setDisplay(formatBar(metrics, metrics.completeTime ?? performance.now(), props.barConfig))
+      }
     } else {
       setDisplay("")
     }

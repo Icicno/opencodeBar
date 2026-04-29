@@ -31,6 +31,7 @@ export interface BarConfig {
   refreshIntervalMs: number
   holdDurationMs: number
   estimationRatio: number
+  enableLogging: boolean
   visible: {
     speed: boolean
     ttft: boolean
@@ -46,6 +47,7 @@ export const DEFAULT_CONFIG: BarConfig = {
   refreshIntervalMs: 200,
   holdDurationMs: 5000,
   estimationRatio: 4.0,
+  enableLogging: false,
   visible: {
     speed: true,
     ttft: true,
@@ -56,10 +58,3 @@ export const DEFAULT_CONFIG: BarConfig = {
     model: true,
   },
 }
-
-/**
- * 会话过滤函数类型。
- * 当前默认实现：仅追踪主 session（parentID 为空）。
- * 后续可扩展为追踪特定子 agent 等。
- */
-export type SessionFilter = (session: { id: string; parentID?: string | null }) => boolean

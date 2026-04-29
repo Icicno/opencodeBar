@@ -82,6 +82,7 @@ export function formatDuration(ms: number): string {
  * - >= 60000ms: "2m5s"
  */
 export function formatElapsed(ms: number): string {
+  ms = Math.max(0, ms)
   if (ms < 60000) return `${Math.floor(ms / 1000)}s`
   const minutes = Math.floor(ms / 60000)
   const seconds = Math.floor((ms % 60000) / 1000)
@@ -108,7 +109,7 @@ export function formatBar(m: RequestMetrics, now: number, config?: BarConfig): s
   if (!vis || vis.ttft)    parts.push(`⏱ ${ttft !== null ? formatDuration(ttft) : "--"}`)
   if (!vis || vis.input)   parts.push(`↓ ${formatTokens(inputTokens)} in`)
   if (!vis || vis.output)  parts.push(`↑ ${formatTokens(outputTokens)} out`)
-  if (!vis || vis.cache)   parts.push(`○ ${formatTokens(cacheRead)}`)
+  if (m.hasExactTokens && (!vis || vis.cache))   parts.push(`○ ${formatTokens(cacheRead)}`)
   if (!vis || vis.elapsed) parts.push(`▹ ${formatElapsed(elapsedMs)}`)
 
   if (!vis || vis.model) {
@@ -148,7 +149,7 @@ export function createFreshMetrics(
     exactCacheWriteTokens: 0,
     exactReasoningTokens: 0,
     hasExactTokens: false,
-    isStreaming: true,
+    isStreaming: false,
     isComplete: false,
   }
 }
