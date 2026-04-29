@@ -13,6 +13,7 @@ export interface RequestMetrics {
   completeTime: number | null           // idle 时标
 
   // Token 计数
+  estimatedInputTokens: number          // 基于 user 消息内容长度 / ratio 估算
   estimatedOutputTokens: number         // 基于 delta.length / ratio 累加
   exactInputTokens: number              // 从 AssistantMessage.tokens 获取
   exactOutputTokens: number

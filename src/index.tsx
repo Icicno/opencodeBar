@@ -151,6 +151,11 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     if (role === "user") {
       if (!shouldTrackSession(sessionID)) return
       currentRequest = createFreshMetrics(sessionID, (info as any).id ?? "", "", "", performance.now())
+      // 估算输入 tokens（基于用户消息文本长度 / ratio）
+      const userText = (info as any).content ?? (info as any).text ?? ""
+      if (typeof userText === "string" && userText.length > 0) {
+        currentRequest.estimatedInputTokens = estimateTokens(userText, config.estimationRatio)
+      }
       // 立即应用缓存的 model 信息（如果 assistant 消息先到）
       const cached = sessionModels.get(sessionID)
       if (cached) {

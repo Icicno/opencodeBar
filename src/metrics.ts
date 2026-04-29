@@ -24,13 +24,13 @@ export function getDisplayOutputTokens(m: RequestMetrics): number {
 
 /**
  * 获取显示用的输入 token 数。
- * 仅在收到精确值时返回。
+ * 优先使用精确值，回退估算值（与 output 逻辑一致）。
  */
 export function getDisplayInputTokens(m: RequestMetrics): number {
   if (m.hasExactTokens) {
     return Math.max(0, m.exactInputTokens)
   }
-  return 0
+  return Math.max(0, m.estimatedInputTokens)
 }
 
 /**
@@ -127,6 +127,7 @@ export function createFreshMetrics(
     firstTokenTime: null,
     lastDeltaTime: null,
     completeTime: null,
+    estimatedInputTokens: 0,
     estimatedOutputTokens: 0,
     exactInputTokens: 0,
     exactOutputTokens: 0,
