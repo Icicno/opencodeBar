@@ -186,6 +186,9 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     },
   })
 
+  // 诊断：用 toast 验证插件是否正常初始化
+  api.ui.toast({ message: "opencode-bar loaded", variant: "info", duration: 3000 })
+
   // ================================================================
   // 清理
   // ================================================================
