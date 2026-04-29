@@ -1,14 +1,25 @@
 // src/logger.ts
 import { appendFileSync, existsSync, mkdirSync } from "node:fs"
-import { dirname, join } from "node:path"
+import { join } from "node:path"
 import { homedir } from "node:os"
 import { getConfig } from "./config"
 
 let logFile: string | null = null
 
+function getLogDir(): string {
+  if (process.platform === "win32") {
+    return join(process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local"), "opentui", "opencode-bar", "logs")
+  }
+  // macOS & Linux: XDG_DATA_HOME or ~/.local/share
+  const dataHome = process.env.XDG_DATA_HOME || join(homedir(), ".local", "share")
+  return join(dataHome, "opentui", "opencode-bar", "logs")
+}
+
 function getLogFile(): string {
   if (logFile) return logFile
-  logFile = join(homedir(), ".config", "opencode", "opencode-bar-debug.log")
+  const dir = getLogDir()
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+  logFile = join(dir, "opencode-bar.log")
   return logFile
 }
 
@@ -16,10 +27,7 @@ export function log(msg: string): void {
   const config = getConfig()
   if (!config.enableLogging) return
   try {
-    const file = getLogFile()
-    const dir = dirname(file)
-    if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
-    appendFileSync(file, `[${new Date().toISOString()}] ${msg}\n`)
+    appendFileSync(getLogFile(), `[${new Date().toISOString()}] ${msg}\n`)
   } catch {
     // Silently fail
   }

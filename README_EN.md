@@ -108,7 +108,7 @@ Full configuration:
 
 | Option | Default | Description |
 |--------|---------|-------------|
-| `enableLogging` | `false` | Enable debug logging to `~/.config/opencode/opencode-bar-debug.log` |
+| `enableLogging` | `false` | Enable debug logging. Log path: macOS/Linux `~/.local/share/opentui/opencode-bar/logs/`, Windows `%LOCALAPPDATA%/opentui/opencode-bar/logs/` |
 | `refreshIntervalMs` | `200` | UI refresh interval (ms), minimum 100 |
 | `holdDurationMs` | `5000` | Display persistence after idle. `0` = permanent |
 | `estimationRatio` | `4.0` | Token estimation ratio (chars / token), must be > 0 |

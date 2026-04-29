@@ -108,7 +108,7 @@ bun install
 
 | 配置项 | 默认值 | 说明 |
 |--------|--------|------|
-| `enableLogging` | `false` | 启用调试日志，写入 `~/.config/opencode/opencode-bar-debug.log` |
+| `enableLogging` | `false` | 启用调试日志。日志路径：macOS/Linux `~/.local/share/opentui/opencode-bar/logs/`，Windows `%LOCALAPPDATA%/opentui/opencode-bar/logs/` |
 | `refreshIntervalMs` | `200` | UI 刷新间隔（毫秒），最小 100 |
 | `holdDurationMs` | `5000` | 请求 idle 后保留显示时长。`0` = 永久显示 |
 | `estimationRatio` | `4.0` | token 估算比率（字符数 / token），必须 > 0 |
@@ -219,7 +219,7 @@ opencode-bar/
 │   ├── types.ts              # 类型定义（RequestMetrics, BarConfig with visible）
 │   ├── metrics.ts            # 纯函数（formatBar, formatElapsed, estimateTokens 等）
 │   ├── config.ts             # 配置读取（双路径合并，允许 holdDurationMs=0）
-│   ├── logger.ts             # 调试日志（写入 ~/.config/opencode/）
+│   ├── logger.ts             # Debug logging (cross-platform data directory)
 │   └── components/
 │       └── BarFooter.tsx     # SolidJS 渲染（主题感知，setInterval 刷新）
 ├── tests/
