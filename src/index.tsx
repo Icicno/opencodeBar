@@ -181,12 +181,7 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
     order: 50,
     slots: {
       home_footer(_ctx: TuiSlotContext, _props: {}) {
-        return (
-          <BarFooter
-            getMetrics={() => currentRequest}
-            refreshIntervalMs={config.refreshIntervalMs}
-          />
-        )
+        return <text>● HELLO FROM BAR</text>
       },
     },
   })
