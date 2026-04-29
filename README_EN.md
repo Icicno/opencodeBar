@@ -2,6 +2,11 @@
 
 > OpenCode TUI status bar plugin — real-time token performance metrics for LLM API calls.
 
+<p align="center">
+  <a href="README.md">简体中文</a> |
+  <a href="README_EN.md">English</a>
+</p>
+
 ![screenshot](img/img_1.png)
 
 - [English](README_EN.md)
@@ -229,3 +234,7 @@ opencode-bar/
 ├── tsconfig.json
 └── tsup.config.ts
 ```
+
+---
+
+> **Disclaimer**: This is a community plugin and is not built by the OpenCode team. It is not officially affiliated with or endorsed by OpenCode.
