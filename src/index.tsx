@@ -182,12 +182,13 @@ const plugin: TuiPlugin = async (api, _options, _meta) => {
   api.slots.register({
     order: 50,
     slots: {
-      session_prompt_right(_ctx: TuiSlotContext, _props: { session_id: string }) {
+      session_prompt_right(ctx: TuiSlotContext, _props: { session_id: string }) {
         return (
           <BarFooter
             getMetrics={() => currentRequest}
             refreshIntervalMs={config.refreshIntervalMs}
             barConfig={config}
+            theme={ctx.theme}
           />
         )
       },

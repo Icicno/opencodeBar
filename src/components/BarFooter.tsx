@@ -1,6 +1,7 @@
 /** @jsxImportSource @opentui/solid */
 /** @jsxRuntime automatic */
 import type { BarConfig, RequestMetrics } from "../types"
+import type { TuiTheme } from "@opencode-ai/plugin/tui"
 import { formatBar } from "../metrics"
 import { createSignal, onCleanup } from "solid-js"
 
@@ -8,6 +9,7 @@ interface BarFooterProps {
   getMetrics: () => RequestMetrics | null
   refreshIntervalMs: number
   barConfig: BarConfig
+  theme: TuiTheme
 }
 
 export function BarFooter(props: BarFooterProps) {
@@ -29,6 +31,6 @@ export function BarFooter(props: BarFooterProps) {
   onCleanup(() => clearInterval(interval))
 
   return (
-    <text>{display()}</text>
+    <text fg={props.theme.current.text}>{display()}</text>
   )
 }

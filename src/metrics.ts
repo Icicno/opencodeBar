@@ -62,13 +62,25 @@ export function formatTokens(n: number): string {
 }
 
 /**
- * 格式化时长：
+ * 格式化时长（通用）：
  * - < 1000ms: "312ms"
  * - < 60000ms: "1.5s" / "15.0s"
  * - >= 60000ms: "2m5s"
  */
 export function formatDuration(ms: number): string {
   if (ms < 1000) return `${Math.round(ms)}ms`
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`
+  const minutes = Math.floor(ms / 60000)
+  const seconds = Math.round((ms % 60000) / 1000)
+  return `${minutes}m${seconds}s`
+}
+
+/**
+ * 格式化运行时间（始终以秒为单位）：
+ * - < 60000ms: "0.3s" / "15.0s"
+ * - >= 60000ms: "2m5s"
+ */
+export function formatElapsed(ms: number): string {
   if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`
   const minutes = Math.floor(ms / 60000)
   const seconds = Math.round((ms % 60000) / 1000)
@@ -96,7 +108,7 @@ export function formatBar(m: RequestMetrics, now: number, config?: BarConfig): s
   if (!vis || vis.input)   parts.push(`↓ ${formatTokens(inputTokens)} in`)
   if (!vis || vis.output)  parts.push(`↑ ${formatTokens(outputTokens)} out`)
   if (!vis || vis.cache)   parts.push(`○ cr ${cacheRead}`)
-  if (!vis || vis.elapsed) parts.push(`▹ ${formatDuration(elapsedMs)}`)
+  if (!vis || vis.elapsed) parts.push(`▹ ${formatElapsed(elapsedMs)}`)
 
   if (!vis || vis.model) {
     const modelLabel = m.providerID && m.modelID
