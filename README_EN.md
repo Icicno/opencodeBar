@@ -26,7 +26,7 @@
 | `[anthropic/claude-sonnet-4]` | Model identifier | `providerID/modelID` |
 
 **Behavior:**
-- Each model request has **independent timing** (tool call cycles reset time and tokens)
+- Each model request has **independent timing** 
 - Persists after request completes (default 5s, `holdDurationMs=0` for permanent)
 - Shows blank when idle (falls back to OpenCode default footer)
 - Only tracks **main sessions** (parentID empty), sub-session requests ignored

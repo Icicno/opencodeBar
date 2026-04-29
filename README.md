@@ -26,7 +26,7 @@
 | `[anthropic/claude-sonnet-4]` | 模型标识 | `providerID/modelID` |
 
 **行为特征：**
-- 每次模型请求**独立计时**（工具调用后重新请求会重置时间和 token）
+- 每次模型请求**独立计时**
 - 请求结束后保留（默认 5 秒，`holdDurationMs=0` 可永久保留）
 - 未发起请求时显示空白（回退到 OpenCode 默认 footer）
 - 仅追踪**主 session**（parentID 为空），子 session 请求不显示
